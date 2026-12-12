@@ -6,13 +6,13 @@
     </div>
 
     <header class="il-topbar">
-        <div class="il-brand">
+        <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="il-brand">
             <img src="<?php echo esc_url( IMPRIME_LIBRE_URL . 'assets/img/logo-imprime-libre.png?ver=' . IMPRIME_LIBRE_VERSION ); ?>" alt="Imprime Libre" class="il-logo-img" />
-            <div>
-                <strong>IMPRIME LIBRE · MONITOR KIOSKO</strong>
-                <small>COLA EN TIEMPO REAL · DYNAMODB + PEY CODI</small>
-            </div>
-        </div>
+            <span class="il-brand-text">
+                <span class="il-wordmark">Imprime<span class="il-wordmark-accent">Libre</span></span>
+                <span class="il-wordmark-sub">Monitor en tiempo real</span>
+            </span>
+        </a>
         <div class="il-topbar-right">
             <span class="il-live-pulse">● EN VIVO</span>
             <nav class="il-nav-links">

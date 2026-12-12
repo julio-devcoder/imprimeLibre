@@ -6,13 +6,13 @@
     </div>
 
     <header class="il-topbar">
-        <div class="il-brand">
+        <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="il-brand">
             <img src="<?php echo esc_url( IMPRIME_LIBRE_URL . 'assets/img/logo-imprime-libre.png?ver=' . IMPRIME_LIBRE_VERSION ); ?>" alt="Imprime Libre" class="il-logo-img" />
-            <div>
-                <strong>IMPRIME LIBRE</strong>
-                <small>ESTACIÓN AUTÓNOMA · CODI 0% COMISIÓN</small>
-            </div>
-        </div>
+            <span class="il-brand-text">
+                <span class="il-wordmark">Imprime<span class="il-wordmark-accent">Libre</span></span>
+                <span class="il-wordmark-sub">Autoservicio de impresión</span>
+            </span>
+        </a>
         <div class="il-topbar-right">
             <div class="il-station-pill">
                 <span class="il-mono-xs">ESTACIÓN</span>
@@ -31,7 +31,7 @@
         <div class="il-panel il-preview-stage">
             <div class="il-panel-head">
                 <span class="il-step-tag">01 / DOCUMENTO</span>
-                <span class="il-privacy-cue">🔒 S3 privado · Borrado al imprimir</span>
+                <span class="il-mono-xs">PDF · MÁX. 25 MB</span>
             </div>
 
             <label class="il-dropzone" id="il-dropzone" for="il-pdf-file">

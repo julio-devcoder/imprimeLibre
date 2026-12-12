@@ -104,46 +104,41 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
     flex-wrap: wrap;
 }
 .il-brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--il-ink);
 }
 .il-logo-img {
-    width: 44px;
-    height: 44px;
-    border-radius: 11px;
-    object-fit: cover;
-    border: 1.5px solid var(--il-border);
-    background: #000000;
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    background: transparent;
+    border: none;
     display: block;
-    flex: 0 0 44px;
+    flex: 0 0 36px;
 }
-.il-logo-mark {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: var(--il-ink);
-    color: #FFFFFF;
-    font-family: "Space Grotesk", sans-serif;
-    font-weight: 700;
-    font-size: 16px;
+.il-brand-text {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1.5px solid var(--il-ink);
-    box-shadow: 2px 2px 0 var(--il-codi);
+    flex-direction: column;
+    line-height: 1.08;
 }
-.il-brand strong {
-    display: block;
+.il-wordmark {
     font-family: "Space Grotesk", sans-serif;
-    font-size: 15px;
-    letter-spacing: 0.02em;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--il-ink);
 }
-.il-brand small {
-    display: block;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
+.il-wordmark-accent {
+    color: var(--il-codi-dark);
+}
+.il-wordmark-sub {
+    font-size: 11px;
+    font-weight: 600;
     color: var(--il-muted);
+    margin-top: 1px;
 }
 .il-topbar-right {
     display: flex;
@@ -917,8 +912,11 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
         margin-bottom: 14px;
         box-shadow: 3px 3px 0 var(--il-border);
     }
-    .il-brand small {
-        font-size: 9px;
+    .il-wordmark {
+        font-size: 17px;
+    }
+    .il-wordmark-sub {
+        font-size: 10px;
     }
     .il-topbar-right {
         width: 100%;
