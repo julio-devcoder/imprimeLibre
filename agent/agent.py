@@ -40,6 +40,8 @@ class PrintAgent:
         self.station_token = os.environ.get("STATION_TOKEN", "")
         self.printer_name = os.environ.get("PRINTER_NAME", "Microsoft Print to PDF")
         self.mode = os.environ.get("PRINT_AGENT_MODE", "spooler").lower()
+        self.poll_interval = max(1.0, float(os.environ.get("POLL_INTERVAL_SECONDS", "3")))
+        self.heartbeat_interval = max(5.0, float(os.environ.get("HEARTBEAT_INTERVAL_SECONDS", "15")))
         self.output_dir = Path(__file__).resolve().parent / "printed"
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -128,7 +130,7 @@ class PrintAgent:
         while True:
             try:
                 now = time.time()
-                if now - last_hb >= 15:
+                if now - last_hb >= self.heartbeat_interval:
                     self.heartbeat()
                     last_hb = now
 
@@ -154,7 +156,7 @@ class PrintAgent:
             except Exception as e:
                 print(f"[!] Error en ciclo del agente: {e}")
 
-            time.sleep(3)
+            time.sleep(self.poll_interval)
 
 
 if __name__ == "__main__":

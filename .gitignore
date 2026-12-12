@@ -20,12 +20,13 @@ venv/
 node_modules/
 npm-debug.log*
 
-# WordPress / Local data / Uploaded PDFs
+# WordPress / Local data / Uploaded PDFs / Demo Video
 wp-content/uploads/
 data/
 tmp/
 *.zip
 *.pdf
+*.mp4
 !docs/*.pdf
 
 # OS / IDE
