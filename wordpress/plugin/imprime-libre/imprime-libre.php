@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Imprime Libre — Estación de Impresión CoDi + Pasarela Pey
  * Description: Convierte WordPress/WooCommerce en una estación de impresión autónoma con pagos CoDi (QR y Push) mediante la API de Pey y backend serverless AWS.
- * Version: 1.0.6
+ * Version: 2.0.1
  * Author: Equipo Imprime Libre (Hackatón México 2026)
  * Requires at least: 6.4
  * Requires PHP: 8.0
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'IMPRIME_LIBRE_VERSION', '1.0.6' );
+define( 'IMPRIME_LIBRE_VERSION', '2.0.1' );
 define( 'IMPRIME_LIBRE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'IMPRIME_LIBRE_URL', plugin_dir_url( __FILE__ ) );
 
@@ -39,9 +39,15 @@ add_action( 'plugins_loaded', function () {
 
 add_action( 'wp_enqueue_scripts', function () {
     wp_register_style(
+        'imprime-libre-fonts',
+        'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap',
+        array(),
+        null
+    );
+    wp_register_style(
         'imprime-libre-css',
         IMPRIME_LIBRE_URL . 'assets/css/imprime-libre.css',
-        array(),
+        array( 'imprime-libre-fonts' ),
         IMPRIME_LIBRE_VERSION
     );
     wp_register_script(
@@ -52,9 +58,16 @@ add_action( 'wp_enqueue_scripts', function () {
         true
     );
     wp_register_script(
+        'imprime-libre-pdfjs',
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+        array(),
+        '3.11.174',
+        true
+    );
+    wp_register_script(
         'imprime-libre-js',
         IMPRIME_LIBRE_URL . 'assets/js/imprime-libre.js',
-        array( 'imprime-libre-qrcode' ),
+        array( 'imprime-libre-qrcode', 'imprime-libre-pdfjs' ),
         IMPRIME_LIBRE_VERSION,
         true
     );
@@ -65,11 +78,12 @@ add_shortcode( 'imprime_libre_station', function ( $atts ) {
     wp_enqueue_style( 'imprime-libre-css' );
     wp_enqueue_script( 'imprime-libre-js' );
     $il_config = array(
-        'restUrl'    => esc_url_raw( rest_url( 'imprime-libre/v1' ) ),
-        'stationId'  => sanitize_text_field( $atts['station_id'] ),
-        'priceBw'    => floatval( get_option( 'il_price_bw', 2.00 ) ),
-        'priceColor' => floatval( get_option( 'il_price_color', 5.00 ) ),
-        'nonce'      => wp_create_nonce( 'wp_rest' ),
+        'restUrl'      => esc_url_raw( rest_url( 'imprime-libre/v1' ) ),
+        'stationId'    => sanitize_text_field( $atts['station_id'] ),
+        'priceBw'      => floatval( get_option( 'il_price_bw', 2.00 ) ),
+        'priceColor'   => floatval( get_option( 'il_price_color', 5.00 ) ),
+        'pdfWorkerUrl' => 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+        'nonce'        => wp_create_nonce( 'wp_rest' ),
     );
     wp_add_inline_script( 'imprime-libre-js', 'window.ImprimeLibreConfig = ' . wp_json_encode( $il_config ) . ';', 'before' );
     ob_start();

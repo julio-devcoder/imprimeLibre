@@ -83,13 +83,13 @@
             <div class="il-job-top">
               <div>
                 <strong>Orden WooCommerce #${esc(j.orderId)}</strong>
-                <small style="color:#64748b;margin-left:6px;">Job ${esc(j.jobId)}</small>
+                <small class="il-mono-xs" style="margin-left:6px;">Job ${esc(j.jobId)}</small>
               </div>
               <span class="il-pill il-pill-${esc(j.status)}">${esc(statusLabel[j.status] || j.status)}</span>
             </div>
             <div class="il-job-meta">
               <span>📄 ${esc(j.pages)} pág. × ${esc(j.copies)} copia(s) (${j.colorMode === 'color' ? 'Color' : 'B/N'})</span>
-              <span>💵 $${Number(j.amount || 0).toFixed(2)} MXN</span>
+              <span class="il-mono-sm">$${Number(j.amount || 0).toFixed(2)} MXN</span>
               <span>🏦 Txn: <code>${esc((j.transactionId || '').slice(0, 14))}</code></span>
               <span>⏱️ ${timeAgo(j.updatedAt)}</span>
             </div>
@@ -120,10 +120,25 @@
   // ===================== ESTACIÓN MÓVIL DE IMPRESIÓN =====================
   const fileInput = document.getElementById('il-pdf-file');
   const dropzone = document.getElementById('il-dropzone');
+  const pdfStage = document.getElementById('il-pdf-stage');
+  const stageFilename = document.getElementById('il-stage-filename');
+  const stageFilemeta = document.getElementById('il-stage-filemeta');
+  const btnChangeFile = document.getElementById('il-btn-change-file');
+  const pdfCanvas = document.getElementById('il-pdf-canvas');
+  const pdfFallback = document.getElementById('il-pdf-fallback');
+  const pdfPrev = document.getElementById('il-pdf-prev');
+  const pdfNext = document.getElementById('il-pdf-next');
+  const pdfPageInd = document.getElementById('il-pdf-page-ind');
+  const previewModeTag = document.getElementById('il-preview-mode-tag');
+
   const fileNameEl = document.getElementById('il-file-name');
   const fileMetaEl = document.getElementById('il-file-meta');
   const pagesInput = document.getElementById('il-pages');
+  const pagesDisplay = document.getElementById('il-pages-display');
   const copiesInput = document.getElementById('il-copies');
+  const copiesDisplay = document.getElementById('il-copies-display');
+  const btnCopiesDec = document.getElementById('il-copies-dec');
+  const btnCopiesInc = document.getElementById('il-copies-inc');
   const colorSelect = document.getElementById('il-color');
   const totalEl = document.getElementById('il-total-mxn');
   const breakdownEl = document.getElementById('il-quote-breakdown');
@@ -134,6 +149,14 @@
   const stationStatusEl = document.getElementById('il-station-status');
 
   if (!btnPay) return;
+
+  if (window.pdfjsLib && cfg.pdfWorkerUrl) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = cfg.pdfWorkerUrl;
+  }
+
+  let selectedFile = null;
+  let pdfDoc = null;
+  let currentPreviewPage = 1;
 
   const updateQuote = () => {
     const pages = Math.max(1, parseInt(pagesInput.value || '1', 10));
@@ -147,26 +170,134 @@
     }
   };
 
-  [pagesInput, copiesInput, colorSelect].forEach((el) => el.addEventListener('input', updateQuote));
   updateQuote();
 
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files[0];
-    if (!file) return;
-    if (dropzone) dropzone.classList.add('has-file');
-    if (fileNameEl) fileNameEl.textContent = file.name;
-    if (fileMetaEl) fileMetaEl.textContent = `${(file.size / 1024).toFixed(1)} KB · Analizando páginas...`;
-    try {
-      const text = await file.text();
-      const matches = text.match(/\/Type\s*\/Page[^s]/g);
-      const count = matches && matches.length > 0 ? matches.length : 1;
-      pagesInput.value = String(count);
-      if (fileMetaEl) fileMetaEl.textContent = `${(file.size / 1024).toFixed(1)} KB · ${count} página(s) detectada(s)`;
-      updateQuote();
-    } catch (_) {
-      if (fileMetaEl) fileMetaEl.textContent = `${(file.size / 1024).toFixed(1)} KB · PDF listo`;
+  // Controles táctiles +/- de copias
+  const setCopies = (n) => {
+    const clamped = Math.min(50, Math.max(1, n));
+    copiesInput.value = String(clamped);
+    if (copiesDisplay) copiesDisplay.textContent = String(clamped);
+    updateQuote();
+  };
+  if (btnCopiesDec) btnCopiesDec.addEventListener('click', () => setCopies(parseInt(copiesInput.value || '1', 10) - 1));
+  if (btnCopiesInc) btnCopiesInc.addEventListener('click', () => setCopies(parseInt(copiesInput.value || '1', 10) + 1));
+
+  // Tarjetas visuales Blanco/Negro vs Full Color (actualizan preview en vivo)
+  const setInkMode = (modeVal) => {
+    const isColor = modeVal === 'color';
+    colorSelect.value = isColor ? 'color' : 'bw';
+    document.getElementById('il-ink-bw')?.classList.toggle('is-selected', !isColor);
+    document.getElementById('il-ink-color')?.classList.toggle('is-selected', isColor);
+    const bwRadio = document.querySelector('input[name="il_color_opt"][value="bw"]');
+    const colRadio = document.querySelector('input[name="il_color_opt"][value="color"]');
+    if (bwRadio) bwRadio.checked = !isColor;
+    if (colRadio) colRadio.checked = isColor;
+    if (pdfCanvas) pdfCanvas.classList.toggle('is-bw', !isColor);
+    if (previewModeTag) {
+      previewModeTag.textContent = isColor ? 'FULL COLOR CMYK' : 'BLANCO Y NEGRO';
+      previewModeTag.classList.toggle('is-color', isColor);
     }
+    updateQuote();
+  };
+
+  document.querySelectorAll('input[name="il_color_opt"]').forEach((r) => {
+    r.addEventListener('change', () => {
+      if (r.checked) setInkMode(r.value);
+    });
   });
+
+  // Renderizado real con PDF.js
+  const renderPdfPage = async (pageNum) => {
+    if (!pdfDoc || !pdfCanvas) return;
+    currentPreviewPage = Math.min(pdfDoc.numPages, Math.max(1, pageNum));
+    if (pdfPageInd) pdfPageInd.textContent = `Página ${currentPreviewPage} / ${pdfDoc.numPages}`;
+    if (pdfPrev) pdfPrev.disabled = currentPreviewPage <= 1;
+    if (pdfNext) pdfNext.disabled = currentPreviewPage >= pdfDoc.numPages;
+
+    try {
+      const page = await pdfDoc.getPage(currentPreviewPage);
+      const viewport = page.getViewport({ scale: 1.25 });
+      const ctx = pdfCanvas.getContext('2d');
+      pdfCanvas.width = viewport.width;
+      pdfCanvas.height = viewport.height;
+      pdfCanvas.style.display = 'block';
+      if (pdfFallback) pdfFallback.style.display = 'none';
+      await page.render({ canvasContext: ctx, viewport }).promise;
+    } catch (_) {
+      pdfCanvas.style.display = 'none';
+      if (pdfFallback) pdfFallback.style.display = 'block';
+    }
+  };
+
+  if (pdfPrev) pdfPrev.addEventListener('click', () => renderPdfPage(currentPreviewPage - 1));
+  if (pdfNext) pdfNext.addEventListener('click', () => renderPdfPage(currentPreviewPage + 1));
+
+  const handleSelectedPdf = async (file) => {
+    if (!file) return;
+    selectedFile = file;
+    errEl.style.display = 'none';
+
+    if (dropzone) dropzone.style.display = 'none';
+    if (pdfStage) pdfStage.style.display = 'block';
+    if (stageFilename) stageFilename.textContent = file.name;
+    if (stageFilemeta) stageFilemeta.textContent = `${(file.size / 1024).toFixed(1)} KB · Analizando PDF...`;
+
+    let pageCount = 1;
+    pdfDoc = null;
+    if (window.pdfjsLib) {
+      try {
+        const buf = await file.arrayBuffer();
+        pdfDoc = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        pageCount = pdfDoc.numPages || 1;
+        await renderPdfPage(1);
+      } catch (_) {
+        pdfDoc = null;
+      }
+    }
+
+    if (!pdfDoc) {
+      if (pdfCanvas) pdfCanvas.style.display = 'none';
+      if (pdfFallback) pdfFallback.style.display = 'block';
+      if (pdfPageInd) pdfPageInd.textContent = 'Vista previa';
+      try {
+        const text = await file.text();
+        const matches = text.match(/\/Type\s*\/Page[^s]/g);
+        if (matches && matches.length > 0) pageCount = matches.length;
+      } catch (_) {}
+    }
+
+    pagesInput.value = String(pageCount);
+    if (pagesDisplay) pagesDisplay.textContent = String(pageCount);
+    if (stageFilemeta) stageFilemeta.textContent = `${(file.size / 1024).toFixed(1)} KB · ${pageCount} página(s) detectada(s)`;
+    updateQuote();
+  };
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files[0]) handleSelectedPdf(fileInput.files[0]);
+  });
+  if (btnChangeFile) {
+    btnChangeFile.addEventListener('click', () => fileInput.click());
+  }
+
+  // Drag & Drop en mesa de trabajo
+  if (dropzone) {
+    ['dragenter', 'dragover'].forEach((ev) =>
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('is-dragover');
+      })
+    );
+    ['dragleave', 'drop'].forEach((ev) =>
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragover');
+      })
+    );
+    dropzone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleSelectedPdf(f);
+    });
+  }
 
   document.querySelectorAll('input[name="il_mode"]').forEach((r) => {
     r.addEventListener('change', () => {
@@ -279,7 +410,8 @@
   const resetToUpload = () => {
     clearActiveOrder();
     document.getElementById('il-step-payment').style.display = 'none';
-    document.getElementById('il-step-upload').style.display = 'block';
+    document.getElementById('il-step-upload').style.display = 'grid';
+
     const qrBox = document.getElementById('il-qr-container');
     if (qrBox) {
       qrBox.innerHTML = '';
@@ -299,19 +431,32 @@
       btnCancel.className = 'il-btn-secondary';
       btnCancel.textContent = 'Cancelar / Nuevo archivo';
     }
-    // Limpiar archivo, opciones y pasos de progreso
+
+    // Limpiar archivo, canvas, controles y pasos
+    selectedFile = null;
+    pdfDoc = null;
+    currentPreviewPage = 1;
     if (fileInput) fileInput.value = '';
-    if (dropzone) dropzone.classList.remove('has-file');
-    if (fileNameEl) fileNameEl.textContent = 'Toca para seleccionar un archivo PDF';
-    if (fileMetaEl) fileMetaEl.textContent = 'Formato PDF · Almacenamiento privado con borrado automático';
+    if (pdfCanvas) {
+      const ctx = pdfCanvas.getContext('2d');
+      ctx && ctx.clearRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+    }
+    if (pdfStage) pdfStage.style.display = 'none';
+    if (dropzone) dropzone.style.display = 'flex';
+    if (fileNameEl) fileNameEl.textContent = 'Arrastra tu PDF aquí o toca para elegir';
+    if (fileMetaEl) fileMetaEl.textContent = 'Máximo 25 MB · Conteo real de páginas en pantalla';
     if (pagesInput) pagesInput.value = '1';
-    if (copiesInput) copiesInput.value = '1';
-    if (colorSelect) colorSelect.value = 'bw';
+    if (pagesDisplay) pagesDisplay.textContent = '-';
+    setCopies(1);
+    setInkMode('bw');
     if (phoneInput) phoneInput.value = '';
     if (errEl) errEl.style.display = 'none';
-    document.querySelector('[data-step="payment"]')?.className && (document.querySelector('[data-step="payment"]').className = 'il-pstep is-active');
-    document.querySelector('[data-step="queued"]')?.className && (document.querySelector('[data-step="queued"]').className = 'il-pstep');
-    document.querySelector('[data-step="done"]')?.className && (document.querySelector('[data-step="done"]').className = 'il-pstep');
+    const pPay = document.querySelector('[data-step="payment"]');
+    const pQueue = document.querySelector('[data-step="queued"]');
+    const pDone = document.querySelector('[data-step="done"]');
+    if (pPay) pPay.className = 'il-pstep is-active';
+    if (pQueue) pQueue.className = 'il-pstep';
+    if (pDone) pDone.className = 'il-pstep';
     updateQuote();
     btnPay.disabled = false;
     btnPay.textContent = 'Generar orden WooCommerce y cobrar con CoDi';
@@ -346,6 +491,7 @@
       clearInterval(autoResetTimer);
       autoResetTimer = null;
     }
+
     document.getElementById('il-order-id').textContent = ordData.orderId;
     document.getElementById('il-order-amount').textContent = `$${Number(ordData.amount).toFixed(2)} MXN`;
     document.getElementById('il-order-ref').textContent = ordData.numRef || '-';
@@ -362,7 +508,10 @@
     statusEl.style.color = '';
     statusEl.textContent = 'Esperando confirmación de pago CoDi vía webhook de Pey...';
     if (btnVerify) btnVerify.style.display = '';
-    if (btnCancel) btnCancel.textContent = 'Cancelar / Nuevo archivo';
+    if (btnCancel) {
+      btnCancel.className = 'il-btn-secondary';
+      btnCancel.textContent = 'Cancelar / Nuevo archivo';
+    }
 
     if (ordData.mode === 'qr' && ordData.qrString && window.QRCode) {
       qrBox.style.display = 'flex';
@@ -401,7 +550,6 @@
       if (stData.paymentStatus === 'PAID') {
         if (timerEl) timerEl.textContent = 'Pagado';
         if (countdownTimer) clearInterval(countdownTimer);
-        // Ocultar QR/Push al instante para evitar doble escaneo
         qrBox.style.display = 'none';
         qrBox.innerHTML = '';
         pushMsg.style.display = 'none';
@@ -545,9 +693,7 @@
         autoResetTimer = null;
       }
       btnStayEl.style.display = 'none';
-      if (btnCancelEl) {
-        btnCancelEl.textContent = 'Imprimir otro archivo';
-      }
+      if (btnCancelEl) btnCancelEl.textContent = 'Imprimir otro archivo';
     });
   }
 
@@ -559,9 +705,9 @@
 
   btnPay.addEventListener('click', async () => {
     errEl.style.display = 'none';
-    const file = fileInput.files[0];
+    const file = selectedFile || (fileInput.files && fileInput.files[0]);
     if (!file) {
-      showError('Selecciona un archivo PDF primero.');
+      showError('Selecciona o arrastra un archivo PDF primero.');
       return;
     }
     if (!file.name.toLowerCase().endsWith('.pdf')) {
