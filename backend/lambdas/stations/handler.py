@@ -98,6 +98,7 @@ def _next_job(event: Dict[str, Any], station_id: str) -> Dict[str, Any]:
                         "copies": int(candidate.get("copies", 1)),
                         "pages": int(candidate.get("pages", 1)),
                         "colorMode": candidate.get("colorMode", "bw"),
+                        "duplex": bool(candidate.get("duplex", False)),
                     }
                 },
             )
@@ -200,6 +201,7 @@ def _station_jobs(station_id: str) -> Dict[str, Any]:
                     "pages": int(item.get("pages", 1)),
                     "copies": int(item.get("copies", 1)),
                     "colorMode": item.get("colorMode", "bw"),
+                    "duplex": bool(item.get("duplex", False)),
                     "amount": float(item.get("amount", 0)),
                     "transactionId": item.get("transactionId"),
                     "detail": item.get("detail", ""),

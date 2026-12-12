@@ -171,6 +171,7 @@ def handler(event, context):
             "copies": int(order.get("copies", 1)),
             "pages": int(order.get("pages", 1)),
             "colorMode": order.get("colorMode", "bw"),
+            "duplex": bool(order.get("duplex", False)),
             "amount": Decimal(str(round(received_amount, 2))),
             "transactionId": txn_id,
             "status": "QUEUED",

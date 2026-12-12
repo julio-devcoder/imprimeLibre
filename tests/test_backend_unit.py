@@ -344,6 +344,22 @@ class TestPrintAgentDispatch(unittest.TestCase):
             self.assertIn("job123_order_42.pdf", detail)
             self.assertTrue((Path(tmpdir) / "job123_order_42.pdf").exists())
 
+    def test_virtual_mode_duplex_detail(self):
+        agent = PrintAgent()
+        agent.mode = "virtual"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            agent.output_dir = Path(tmpdir)
+            pdf_file = Path(tmpdir) / "sample.pdf"
+            pdf_file.write_bytes(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n")
+            detail_duplex = agent.dispatch_print(
+                pdf_file, {"jobId": "job1", "orderId": "10", "copies": 1, "duplex": True}
+            )
+            detail_single = agent.dispatch_print(
+                pdf_file, {"jobId": "job2", "orderId": "11", "copies": 1, "duplex": False}
+            )
+            self.assertIn("Doble cara", detail_duplex)
+            self.assertIn("Una cara", detail_single)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -30,16 +30,22 @@
         <div class="il-panel il-preview-stage">
             <div class="il-panel-head">
                 <span class="il-step-tag">01 / DOCUMENTO</span>
-                <span class="il-mono-xs">PDF · MÁX. 25 MB</span>
+                <span id="il-formats-badge" class="il-mono-xs">PDF · DOCX · TXT</span>
+            </div>
+
+            <div class="il-doc-tabs" role="tablist">
+                <button type="button" id="il-tab-docs" class="il-doc-tab is-active" data-tab="docs">📄 Documentos</button>
+                <button type="button" id="il-tab-images" class="il-doc-tab" data-tab="images">🖼️ Estudio de Imágenes</button>
             </div>
 
             <label class="il-dropzone" id="il-dropzone" for="il-pdf-file">
-                <input type="file" id="il-pdf-file" accept="application/pdf" />
+                <input type="file" id="il-pdf-file" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <input type="file" id="il-image-file" accept="image/jpeg,image/png,image/webp,image/*" multiple style="display:none;" />
                 <span class="il-crop il-crop-tl"></span><span class="il-crop il-crop-tr"></span>
                 <span class="il-crop il-crop-bl"></span><span class="il-crop il-crop-br"></span>
-                <div class="il-dropzone-badge">PDF</div>
-                <strong id="il-file-name">Toca o arrastra tu PDF aquí</strong>
-                <small id="il-file-meta">Conteo automático de páginas · Máx. 25 MB</small>
+                <div id="il-dropzone-badge" class="il-dropzone-badge">PDF · DOCX · TXT</div>
+                <strong id="il-file-name">Toca o arrastra tu documento aquí</strong>
+                <small id="il-file-meta">PDF, Word (.docx) o Texto (.txt) · Máx. 25 MB</small>
                 <span class="il-dropzone-cta">Elegir archivo</span>
             </label>
 
@@ -49,7 +55,44 @@
                         <strong id="il-stage-filename">documento.pdf</strong>
                         <small id="il-stage-filemeta">1 página · Listo para imprimir</small>
                     </div>
-                    <button type="button" id="il-btn-change-file" class="il-btn-mini">Cambiar PDF</button>
+                    <button type="button" id="il-btn-change-file" class="il-btn-mini">Cambiar archivo</button>
+                </div>
+
+                <!-- Controles del Estudio de Imágenes (solo visibles en modo Estudio) -->
+                <div id="il-studio-controls" class="il-studio-controls" style="display:none;">
+                    <div class="il-preset-row">
+                        <button type="button" id="il-preset-ine" class="il-chip-btn">🪪 INE 2-en-1</button>
+                        <button type="button" id="il-preset-photos" class="il-chip-btn">🖼️ 4 Fotos</button>
+                        <button type="button" id="il-btn-add-images" class="il-chip-btn is-accent">+ Agregar fotos</button>
+                    </div>
+
+                    <div id="il-thumb-strip" class="il-thumb-strip"></div>
+
+                    <div class="il-studio-bar">
+                        <div class="il-studio-field">
+                            <span class="il-mono-xs">POR HOJA</span>
+                            <div class="il-layout-pills">
+                                <button type="button" class="il-pill-opt is-active" data-per-page="1">1</button>
+                                <button type="button" class="il-pill-opt" data-per-page="2">2</button>
+                                <button type="button" class="il-pill-opt" data-per-page="4">4</button>
+                                <button type="button" class="il-pill-opt" data-per-page="6">6</button>
+                            </div>
+                        </div>
+                        <div class="il-studio-field">
+                            <span class="il-mono-xs">ORIENTACIÓN</span>
+                            <select id="il-studio-orient" class="il-mini-select">
+                                <option value="portrait">Vertical</option>
+                                <option value="landscape">Horizontal</option>
+                            </select>
+                        </div>
+                        <div class="il-studio-field">
+                            <span class="il-mono-xs">AJUSTE</span>
+                            <select id="il-studio-fit" class="il-mini-select">
+                                <option value="contain">Ajustar</option>
+                                <option value="cover">Llenar</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="il-paper-desk">
@@ -122,6 +165,27 @@
                     <option value="bw" selected>Blanco y Negro</option>
                     <option value="color">Color</option>
                 </select>
+            </div>
+
+            <div class="il-control-group">
+                <span class="il-control-label">Caras de impresión</span>
+                <div class="il-sides-grid">
+                    <label class="il-choice-card is-selected" id="il-sides-single">
+                        <input type="radio" name="il_sides_opt" value="single" checked />
+                        <span>
+                            <strong>Una cara</strong>
+                            <small>Estándar</small>
+                        </span>
+                    </label>
+                    <label class="il-choice-card" id="il-sides-duplex">
+                        <input type="radio" name="il_sides_opt" value="duplex" />
+                        <span>
+                            <strong>Doble cara</strong>
+                            <small id="il-duplex-hint">Lado y lado</small>
+                        </span>
+                    </label>
+                </div>
+                <input type="hidden" id="il-duplex" value="0" />
             </div>
 
             <div class="il-control-group">

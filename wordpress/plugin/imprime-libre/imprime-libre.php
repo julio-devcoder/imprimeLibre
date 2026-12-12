@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Imprime Libre — Estación de Impresión CoDi + Pasarela Pey
  * Description: Convierte WordPress/WooCommerce en una estación de impresión autónoma con pagos CoDi (QR y Push) mediante la API de Pey y backend serverless AWS.
- * Version: 2.0.6
+ * Version: 2.1.0
  * Author: Equipo Imprime Libre (Hackatón México 2026)
  * Requires at least: 6.4
  * Requires PHP: 8.0
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'IMPRIME_LIBRE_VERSION', '2.0.6' );
+define( 'IMPRIME_LIBRE_VERSION', '2.1.0' );
 define( 'IMPRIME_LIBRE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'IMPRIME_LIBRE_URL', plugin_dir_url( __FILE__ ) );
 
@@ -65,9 +65,23 @@ add_action( 'wp_enqueue_scripts', function () {
         true
     );
     wp_register_script(
+        'imprime-libre-pdflib',
+        'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        array(),
+        '1.17.1',
+        true
+    );
+    wp_register_script(
+        'imprime-libre-mammoth',
+        'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',
+        array(),
+        '1.8.0',
+        true
+    );
+    wp_register_script(
         'imprime-libre-js',
         IMPRIME_LIBRE_URL . 'assets/js/imprime-libre.js',
-        array( 'imprime-libre-qrcode', 'imprime-libre-pdfjs' ),
+        array( 'imprime-libre-qrcode', 'imprime-libre-pdfjs', 'imprime-libre-pdflib', 'imprime-libre-mammoth' ),
         IMPRIME_LIBRE_VERSION,
         true
     );

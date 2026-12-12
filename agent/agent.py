@@ -92,18 +92,23 @@ class PrintAgent:
     def dispatch_print(self, pdf_path: Path, job: Dict[str, Any]) -> str:
         job_id = job["jobId"]
         copies = max(1, int(job.get("copies", 1)))
+        duplex = bool(job.get("duplex", False))
+        sides_label = "Doble cara" if duplex else "Una cara"
 
         # Modo virtual o impresora PDF (evita diálogo GUI bloqueante en Windows)
         if self.mode == "virtual" or "print to pdf" in self.printer_name.lower():
             dest = self.output_dir / f"{job_id}_order_{job['orderId']}.pdf"
             dest.write_bytes(pdf_path.read_bytes())
-            return f"PDF autorizado procesado en estación virtual: {dest.name} ({copies} copias)"
+            return f"PDF autorizado procesado en estación virtual: {dest.name} ({copies} copias, {sides_label})"
 
         system = platform.system().lower()
         if system == "linux":
-            cmd = ["lp", "-d", self.printer_name, "-n", str(copies), str(pdf_path)]
+            cmd = ["lp", "-d", self.printer_name, "-n", str(copies)]
+            if duplex:
+                cmd.extend(["-o", "sides=two-sided-long-edge"])
+            cmd.append(str(pdf_path))
             subprocess.run(cmd, check=True, timeout=30)
-            return f"Enviado a CUPS ({self.printer_name}, {copies} copias)"
+            return f"Enviado a CUPS ({self.printer_name}, {copies} copias, {sides_label})"
 
         if system == "windows":
             # En Windows con impresora física real conectada
@@ -113,7 +118,7 @@ class PrintAgent:
                     f'-Verb PrintTo -ArgumentList "{self.printer_name}" -WindowStyle Hidden -Wait'
                 )
                 subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], check=True, timeout=45)
-            return f"Enviado a spooler Windows ({self.printer_name}, {copies} copias)"
+            return f"Enviado a spooler Windows ({self.printer_name}, {copies} copias, {sides_label})"
 
         raise RuntimeError(f"Sistema operativo no soportado: {system}")
 

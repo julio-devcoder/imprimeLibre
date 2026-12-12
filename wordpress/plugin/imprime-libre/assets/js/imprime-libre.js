@@ -23,7 +23,6 @@
     return `hace ${Math.floor(diff / 3600)}h`;
   };
 
-  // Render QR en Thank You de WooCommerce si existe
   const wcQrEl = document.getElementById('il-wc-qr');
   if (wcQrEl && wcQrEl.dataset.qr && window.QRCode) {
     new QRCode(wcQrEl, { text: wcQrEl.dataset.qr, width: 220, height: 220 });
@@ -73,7 +72,7 @@
     const renderJobs = (jobs) => {
       if (!jobsList) return;
       if (!jobs || jobs.length === 0) {
-        jobsList.innerHTML = '<div class="il-empty">Aún no hay trabajos pagados en esta estación. Sube un PDF y paga con CoDi para verlo aparecer aquí en tiempo real.</div>';
+        jobsList.innerHTML = '<div class="il-empty">Aún no hay trabajos pagados en esta estación. Sube un documento o foto y paga con CoDi para verlo aparecer aquí en tiempo real.</div>';
         return;
       }
       jobsList.innerHTML = jobs
@@ -88,7 +87,7 @@
               <span class="il-pill il-pill-${esc(j.status)}">${esc(statusLabel[j.status] || j.status)}</span>
             </div>
             <div class="il-job-meta">
-              <span>📄 ${esc(j.pages)} pág. × ${esc(j.copies)} copia(s) (${j.colorMode === 'color' ? 'Color' : 'B/N'})</span>
+              <span>📄 ${esc(j.pages)} pág. × ${esc(j.copies)} copia(s) (${j.colorMode === 'color' ? 'Color' : 'B/N'}${j.duplex ? ' · Doble cara' : ''})</span>
               <span class="il-mono-sm">$${Number(j.amount || 0).toFixed(2)} MXN</span>
               <span>🏦 Txn: <code>${esc((j.transactionId || '').slice(0, 14))}</code></span>
               <span>⏱️ ${timeAgo(j.updatedAt)}</span>
@@ -119,7 +118,13 @@
 
   // ===================== ESTACIÓN MÓVIL DE IMPRESIÓN =====================
   const fileInput = document.getElementById('il-pdf-file');
+  const imageInput = document.getElementById('il-image-file');
   const dropzone = document.getElementById('il-dropzone');
+  const dropzoneBadge = document.getElementById('il-dropzone-badge');
+  const formatsBadge = document.getElementById('il-formats-badge');
+  const tabDocs = document.getElementById('il-tab-docs');
+  const tabImages = document.getElementById('il-tab-images');
+
   const pdfStage = document.getElementById('il-pdf-stage');
   const stageFilename = document.getElementById('il-stage-filename');
   const stageFilemeta = document.getElementById('il-stage-filemeta');
@@ -131,6 +136,15 @@
   const pdfPageInd = document.getElementById('il-pdf-page-ind');
   const previewModeTag = document.getElementById('il-preview-mode-tag');
 
+  // Estudio de imágenes
+  const studioControls = document.getElementById('il-studio-controls');
+  const thumbStrip = document.getElementById('il-thumb-strip');
+  const btnAddImages = document.getElementById('il-btn-add-images');
+  const btnPresetIne = document.getElementById('il-preset-ine');
+  const btnPresetPhotos = document.getElementById('il-preset-photos');
+  const studioOrient = document.getElementById('il-studio-orient');
+  const studioFit = document.getElementById('il-studio-fit');
+
   const fileNameEl = document.getElementById('il-file-name');
   const fileMetaEl = document.getElementById('il-file-meta');
   const pagesInput = document.getElementById('il-pages');
@@ -140,6 +154,8 @@
   const btnCopiesDec = document.getElementById('il-copies-dec');
   const btnCopiesInc = document.getElementById('il-copies-inc');
   const colorSelect = document.getElementById('il-color');
+  const duplexInput = document.getElementById('il-duplex');
+  const duplexHint = document.getElementById('il-duplex-hint');
   const totalEl = document.getElementById('il-total-mxn');
   const breakdownEl = document.getElementById('il-quote-breakdown');
   const phoneWrap = document.getElementById('il-phone-wrap');
@@ -154,9 +170,19 @@
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = cfg.pdfWorkerUrl;
   }
 
+  let currentTab = 'docs'; // 'docs' | 'images'
   let selectedFile = null;
   let pdfDoc = null;
+  let docTextPages = null; // Array de páginas (cada una array de líneas) para DOCX / TXT
   let currentPreviewPage = 1;
+
+  // Estado del Estudio de Imágenes
+  let studioImages = []; // [{ id, file, img, url, rotation }]
+  let studioPerPage = 1;
+  let studioOrientation = 'portrait';
+  let studioFitMode = 'contain';
+
+  const isDuplex = () => duplexInput && duplexInput.value === '1';
 
   const updateQuote = () => {
     const pages = Math.max(1, parseInt(pagesInput.value || '1', 10));
@@ -166,11 +192,57 @@
     const total = pages * copies * unit;
     totalEl.textContent = `$${total.toFixed(2)} MXN`;
     if (breakdownEl) {
-      breakdownEl.textContent = `${pages} pág. × ${copies} · $${unit.toFixed(2)} ${isColor ? 'Color' : 'B/N'}`;
+      breakdownEl.textContent = `${pages} pág. × ${copies} · $${unit.toFixed(2)} ${isColor ? 'Color' : 'B/N'}${isDuplex() ? ' · Doble cara' : ''}`;
+    }
+    if (duplexHint) {
+      if (isDuplex() && pages > 1) {
+        const sheets = Math.ceil(pages / 2);
+        duplexHint.textContent = `${pages} pág. = ${sheets} hoja(s)`;
+      } else {
+        duplexHint.textContent = 'Lado y lado';
+      }
     }
   };
 
   updateQuote();
+
+  // Cambiar entre pestaña Documentos y Estudio de Imágenes
+  const switchTab = (tab) => {
+    currentTab = tab === 'images' ? 'images' : 'docs';
+    const isImg = currentTab === 'images';
+    tabDocs?.classList.toggle('is-active', !isImg);
+    tabImages?.classList.toggle('is-active', isImg);
+    if (dropzone) dropzone.setAttribute('for', isImg ? 'il-image-file' : 'il-pdf-file');
+    if (formatsBadge) formatsBadge.textContent = isImg ? 'JPG · PNG · WEBP' : 'PDF · DOCX · TXT';
+    if (dropzoneBadge) dropzoneBadge.textContent = isImg ? 'JPG · PNG · WEBP' : 'PDF · DOCX · TXT';
+    if (fileNameEl) fileNameEl.textContent = isImg ? 'Toca o arrastra tus fotos aquí' : 'Toca o arrastra tu documento aquí';
+    if (fileMetaEl) fileMetaEl.textContent = isImg ? 'Puedes elegir varias imágenes y unirlas en 1 hoja' : 'PDF, Word (.docx) o Texto (.txt) · Máx. 25 MB';
+    if (studioControls) studioControls.style.display = isImg ? 'block' : 'none';
+
+    if (isImg) {
+      if (studioImages.length > 0) {
+        if (dropzone) dropzone.style.display = 'none';
+        if (pdfStage) pdfStage.style.display = 'block';
+        renderStudioSheet(1);
+      } else {
+        if (dropzone) dropzone.style.display = 'flex';
+        if (pdfStage) pdfStage.style.display = 'none';
+      }
+    } else {
+      if (selectedFile || docTextPages) {
+        if (dropzone) dropzone.style.display = 'none';
+        if (pdfStage) pdfStage.style.display = 'block';
+        if (pdfDoc) renderPdfPage(1);
+        else if (docTextPages) renderTextPage(1);
+      } else {
+        if (dropzone) dropzone.style.display = 'flex';
+        if (pdfStage) pdfStage.style.display = 'none';
+      }
+    }
+  };
+
+  tabDocs?.addEventListener('click', () => switchTab('docs'));
+  tabImages?.addEventListener('click', () => switchTab('images'));
 
   // Controles táctiles +/- de copias
   const setCopies = (n) => {
@@ -179,10 +251,10 @@
     if (copiesDisplay) copiesDisplay.textContent = String(clamped);
     updateQuote();
   };
-  if (btnCopiesDec) btnCopiesDec.addEventListener('click', () => setCopies(parseInt(copiesInput.value || '1', 10) - 1));
-  if (btnCopiesInc) btnCopiesInc.addEventListener('click', () => setCopies(parseInt(copiesInput.value || '1', 10) + 1));
+  btnCopiesDec?.addEventListener('click', () => setCopies(parseInt(copiesInput.value || '1', 10) - 1));
+  btnCopiesInc?.addEventListener('click', () => setCopies(parseInt(copiesInput.value || '1', 10) + 1));
 
-  // Tarjetas visuales Blanco/Negro vs Full Color (actualizan preview en vivo)
+  // Modo de tinta B/N vs Color
   const setInkMode = (modeVal) => {
     const isColor = modeVal === 'color';
     colorSelect.value = isColor ? 'color' : 'bw';
@@ -199,14 +271,31 @@
     }
     updateQuote();
   };
-
   document.querySelectorAll('input[name="il_color_opt"]').forEach((r) => {
     r.addEventListener('change', () => {
       if (r.checked) setInkMode(r.value);
     });
   });
 
-  // Renderizado real con PDF.js
+  // Caras de impresión (Una cara / Doble cara)
+  const setSidesMode = (val) => {
+    const duplex = val === 'duplex';
+    if (duplexInput) duplexInput.value = duplex ? '1' : '0';
+    document.getElementById('il-sides-single')?.classList.toggle('is-selected', !duplex);
+    document.getElementById('il-sides-duplex')?.classList.toggle('is-selected', duplex);
+    const rSingle = document.querySelector('input[name="il_sides_opt"][value="single"]');
+    const rDuplex = document.querySelector('input[name="il_sides_opt"][value="duplex"]');
+    if (rSingle) rSingle.checked = !duplex;
+    if (rDuplex) rDuplex.checked = duplex;
+    updateQuote();
+  };
+  document.querySelectorAll('input[name="il_sides_opt"]').forEach((r) => {
+    r.addEventListener('change', () => {
+      if (r.checked) setSidesMode(r.value);
+    });
+  });
+
+  // ===================== RENDERIZADORES DE VISTA PREVIA =====================
   const renderPdfPage = async (pageNum) => {
     if (!pdfDoc || !pdfCanvas) return;
     currentPreviewPage = Math.min(pdfDoc.numPages, Math.max(1, pageNum));
@@ -229,55 +318,358 @@
     }
   };
 
-  if (pdfPrev) pdfPrev.addEventListener('click', () => renderPdfPage(currentPreviewPage - 1));
-  if (pdfNext) pdfNext.addEventListener('click', () => renderPdfPage(currentPreviewPage + 1));
+  const paginateText = (rawText) => {
+    const clean = String(rawText || '').replace(/\r\n/g, '\n');
+    const paragraphs = clean.split('\n');
+    const maxChars = 78;
+    const wrapped = [];
+    for (const para of paragraphs) {
+      if (!para.trim()) {
+        wrapped.push('');
+        continue;
+      }
+      let line = '';
+      for (const word of para.split(/\s+/)) {
+        if ((line + ' ' + word).trim().length > maxChars) {
+          if (line) wrapped.push(line);
+          line = word;
+        } else {
+          line = (line + ' ' + word).trim();
+        }
+      }
+      if (line) wrapped.push(line);
+    }
+    const linesPerPage = 44;
+    const pages = [];
+    for (let i = 0; i < wrapped.length; i += linesPerPage) {
+      pages.push(wrapped.slice(i, i + linesPerPage));
+    }
+    return pages.length ? pages : [['(Documento vacío)']];
+  };
 
-  const handleSelectedPdf = async (file) => {
+  const drawTextSheetToCanvas = (canvas, lines) => {
+    canvas.width = 794;
+    canvas.height = 1028; // Proporción Carta (8.5 x 11)
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#18181B';
+    ctx.font = '15px "JetBrains Mono", monospace';
+    let y = 64;
+    for (const line of lines) {
+      ctx.fillText(line, 56, y);
+      y += 20;
+    }
+  };
+
+  const renderTextPage = (pageNum) => {
+    if (!docTextPages || !pdfCanvas) return;
+    currentPreviewPage = Math.min(docTextPages.length, Math.max(1, pageNum));
+    if (pdfPageInd) pdfPageInd.textContent = `Página ${currentPreviewPage} / ${docTextPages.length}`;
+    if (pdfPrev) pdfPrev.disabled = currentPreviewPage <= 1;
+    if (pdfNext) pdfNext.disabled = currentPreviewPage >= docTextPages.length;
+    pdfCanvas.style.display = 'block';
+    if (pdfFallback) pdfFallback.style.display = 'none';
+    drawTextSheetToCanvas(pdfCanvas, docTextPages[currentPreviewPage - 1]);
+  };
+
+  const getStudioGrid = (perPage, orientation) => {
+    if (perPage === 1) return [1, 1];
+    if (perPage === 2) return orientation === 'landscape' ? [2, 1] : [1, 2];
+    if (perPage === 4) return [2, 2];
+    return orientation === 'landscape' ? [3, 2] : [2, 3];
+  };
+
+  const drawStudioSheetToCanvas = (canvas, sheetIndex) => {
+    const isLand = studioOrientation === 'landscape';
+    canvas.width = isLand ? 1100 : 850;
+    canvas.height = isLand ? 850 : 1100;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const [cols, rows] = getStudioGrid(studioPerPage, studioOrientation);
+    const margin = 34;
+    const gap = 18;
+    const cellW = (canvas.width - margin * 2 - gap * (cols - 1)) / cols;
+    const cellH = (canvas.height - margin * 2 - gap * (rows - 1)) / rows;
+
+    const start = sheetIndex * studioPerPage;
+    const slice = studioImages.slice(start, start + studioPerPage);
+
+    slice.forEach((item, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const x = margin + col * (cellW + gap);
+      const y = margin + row * (cellH + gap);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, cellW, cellH);
+      ctx.clip();
+
+      // Marco sutil de corte para multi-imagen
+      if (studioPerPage > 1) {
+        ctx.strokeStyle = '#E4E4E7';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, cellW, cellH);
+      }
+
+      const rot = (item.rotation || 0) % 360;
+      const swap = rot === 90 || rot === 270;
+      const iw = swap ? item.img.naturalHeight : item.img.naturalWidth;
+      const ih = swap ? item.img.naturalWidth : item.img.naturalHeight;
+      const scale =
+        studioFitMode === 'cover'
+          ? Math.max(cellW / iw, cellH / ih)
+          : Math.min(cellW / iw, cellH / ih);
+
+      const drawW = item.img.naturalWidth * scale;
+      const drawH = item.img.naturalHeight * scale;
+
+      ctx.translate(x + cellW / 2, y + cellH / 2);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.drawImage(item.img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+    });
+  };
+
+  const renderThumbStrip = () => {
+    if (!thumbStrip) return;
+    thumbStrip.innerHTML = studioImages
+      .map(
+        (item, idx) => `
+        <div class="il-thumb-item">
+          <img src="${esc(item.url)}" alt="Foto ${idx + 1}" style="transform:rotate(${item.rotation}deg);" />
+          <div class="il-thumb-actions">
+            <button type="button" class="il-thumb-btn" data-act="rot" data-idx="${idx}" title="Rotar 90°">↻</button>
+            <button type="button" class="il-thumb-btn is-del" data-act="del" data-idx="${idx}" title="Quitar">×</button>
+          </div>
+        </div>`
+      )
+      .join('');
+
+    thumbStrip.querySelectorAll('.il-thumb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx, 10);
+        const act = btn.dataset.act;
+        if (act === 'rot' && studioImages[idx]) {
+          studioImages[idx].rotation = (studioImages[idx].rotation + 90) % 360;
+          renderThumbStrip();
+          renderStudioSheet(currentPreviewPage);
+        } else if (act === 'del' && studioImages[idx]) {
+          URL.revokeObjectURL(studioImages[idx].url);
+          studioImages.splice(idx, 1);
+          if (studioImages.length === 0) {
+            switchTab('images');
+            pagesInput.value = '1';
+            if (pagesDisplay) pagesDisplay.textContent = '-';
+            updateQuote();
+            return;
+          }
+          renderThumbStrip();
+          renderStudioSheet(currentPreviewPage);
+        }
+      });
+    });
+  };
+
+  const renderStudioSheet = (sheetNum) => {
+    if (studioImages.length === 0 || !pdfCanvas) return;
+    const totalSheets = Math.max(1, Math.ceil(studioImages.length / studioPerPage));
+    currentPreviewPage = Math.min(totalSheets, Math.max(1, sheetNum));
+
+    if (pagesInput) pagesInput.value = String(totalSheets);
+    if (pagesDisplay) pagesDisplay.textContent = String(totalSheets);
+    if (stageFilename) stageFilename.textContent = `estudio-imagenes.pdf (${studioImages.length} foto${studioImages.length > 1 ? 's' : ''})`;
+    if (stageFilemeta) stageFilemeta.textContent = `${totalSheets} hoja(s) · ${studioPerPage} por hoja (${studioOrientation === 'landscape' ? 'Horizontal' : 'Vertical'})`;
+    if (pdfPageInd) pdfPageInd.textContent = `Hoja ${currentPreviewPage} / ${totalSheets}`;
+    if (pdfPrev) pdfPrev.disabled = currentPreviewPage <= 1;
+    if (pdfNext) pdfNext.disabled = currentPreviewPage >= totalSheets;
+
+    pdfCanvas.style.display = 'block';
+    if (pdfFallback) pdfFallback.style.display = 'none';
+    drawStudioSheetToCanvas(pdfCanvas, currentPreviewPage - 1);
+    updateQuote();
+  };
+
+  pdfPrev?.addEventListener('click', () => {
+    if (currentTab === 'images') renderStudioSheet(currentPreviewPage - 1);
+    else if (pdfDoc) renderPdfPage(currentPreviewPage - 1);
+    else if (docTextPages) renderTextPage(currentPreviewPage - 1);
+  });
+  pdfNext?.addEventListener('click', () => {
+    if (currentTab === 'images') renderStudioSheet(currentPreviewPage + 1);
+    else if (pdfDoc) renderPdfPage(currentPreviewPage + 1);
+    else if (docTextPages) renderTextPage(currentPreviewPage + 1);
+  });
+
+  // ===================== CARGA DE DOCUMENTOS Y FOTOS =====================
+  const handleSelectedDocument = async (file) => {
     if (!file) return;
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.webp')) {
+      switchTab('images');
+      await addStudioImages([file]);
+      return;
+    }
+
+    if (!lower.endsWith('.pdf') && !lower.endsWith('.docx') && !lower.endsWith('.txt')) {
+      showError('Formato no soportado. Usa PDF, DOCX, TXT o cambia a Estudio de Imágenes.');
+      return;
+    }
+
+    currentTab = 'docs';
     selectedFile = file;
+    pdfDoc = null;
+    docTextPages = null;
     errEl.style.display = 'none';
 
+    if (studioControls) studioControls.style.display = 'none';
     if (dropzone) dropzone.style.display = 'none';
     if (pdfStage) pdfStage.style.display = 'block';
     if (stageFilename) stageFilename.textContent = file.name;
-    if (stageFilemeta) stageFilemeta.textContent = `${(file.size / 1024).toFixed(1)} KB · Analizando PDF...`;
+    if (stageFilemeta) stageFilemeta.textContent = `${(file.size / 1024).toFixed(1)} KB · Analizando documento...`;
 
     let pageCount = 1;
-    pdfDoc = null;
-    if (window.pdfjsLib) {
+    if (lower.endsWith('.pdf')) {
+      if (window.pdfjsLib) {
+        try {
+          const buf = await file.arrayBuffer();
+          pdfDoc = await window.pdfjsLib.getDocument({ data: buf }).promise;
+          pageCount = pdfDoc.numPages || 1;
+          await renderPdfPage(1);
+        } catch (_) {
+          pdfDoc = null;
+        }
+      }
+      if (!pdfDoc) {
+        if (pdfCanvas) pdfCanvas.style.display = 'none';
+        if (pdfFallback) pdfFallback.style.display = 'block';
+        if (pdfPageInd) pdfPageInd.textContent = 'Vista previa';
+        try {
+          const text = await file.text();
+          const matches = text.match(/\/Type\s*\/Page[^s]/g);
+          if (matches && matches.length > 0) pageCount = matches.length;
+        } catch (_) {}
+      }
+    } else if (lower.endsWith('.txt')) {
+      const text = await file.text();
+      docTextPages = paginateText(text);
+      pageCount = docTextPages.length;
+      renderTextPage(1);
+    } else if (lower.endsWith('.docx')) {
+      if (!window.mammoth) {
+        showError('No se cargó el lector DOCX. Recarga la página o exporta tu archivo a PDF.');
+        return;
+      }
       try {
         const buf = await file.arrayBuffer();
-        pdfDoc = await window.pdfjsLib.getDocument({ data: buf }).promise;
-        pageCount = pdfDoc.numPages || 1;
-        await renderPdfPage(1);
+        const result = await window.mammoth.extractRawText({ arrayBuffer: buf });
+        docTextPages = paginateText(result.value || '');
+        pageCount = docTextPages.length;
+        renderTextPage(1);
       } catch (_) {
-        pdfDoc = null;
+        showError('No se pudo leer este archivo .docx. Intenta guardarlo como PDF.');
+        return;
       }
-    }
-
-    if (!pdfDoc) {
-      if (pdfCanvas) pdfCanvas.style.display = 'none';
-      if (pdfFallback) pdfFallback.style.display = 'block';
-      if (pdfPageInd) pdfPageInd.textContent = 'Vista previa';
-      try {
-        const text = await file.text();
-        const matches = text.match(/\/Type\s*\/Page[^s]/g);
-        if (matches && matches.length > 0) pageCount = matches.length;
-      } catch (_) {}
     }
 
     pagesInput.value = String(pageCount);
     if (pagesDisplay) pagesDisplay.textContent = String(pageCount);
-    if (stageFilemeta) stageFilemeta.textContent = `${(file.size / 1024).toFixed(1)} KB · ${pageCount} página(s) detectada(s)`;
+    if (stageFilemeta) stageFilemeta.textContent = `${(file.size / 1024).toFixed(1)} KB · ${pageCount} página(s)`;
     updateQuote();
   };
 
+  const loadImageObj = (file) =>
+    new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => resolve({ id: Math.random().toString(36).slice(2), file, img, url, rotation: 0 });
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error(`No se pudo abrir la imagen ${file.name}`));
+      };
+      img.src = url;
+    });
+
+  const addStudioImages = async (fileList) => {
+    errEl.style.display = 'none';
+    const valid = Array.from(fileList || []).filter((f) => /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name) || f.type.startsWith('image/'));
+    if (valid.length === 0) {
+      showError('Selecciona imágenes válidas (JPG, PNG o WEBP).');
+      return;
+    }
+    try {
+      const loaded = await Promise.all(valid.map(loadImageObj));
+      studioImages = studioImages.concat(loaded);
+      currentTab = 'images';
+      tabDocs?.classList.remove('is-active');
+      tabImages?.classList.add('is-active');
+      if (studioControls) studioControls.style.display = 'block';
+      if (dropzone) dropzone.style.display = 'none';
+      if (pdfStage) pdfStage.style.display = 'block';
+      renderThumbStrip();
+      renderStudioSheet(1);
+    } catch (e) {
+      showError(e.message || 'Error cargando imágenes');
+    }
+  };
+
   fileInput.addEventListener('change', () => {
-    if (fileInput.files && fileInput.files[0]) handleSelectedPdf(fileInput.files[0]);
+    if (fileInput.files && fileInput.files[0]) handleSelectedDocument(fileInput.files[0]);
   });
-  if (btnChangeFile) {
-    btnChangeFile.addEventListener('click', () => fileInput.click());
-  }
+  imageInput?.addEventListener('change', () => {
+    if (imageInput.files && imageInput.files.length > 0) addStudioImages(imageInput.files);
+    imageInput.value = '';
+  });
+  btnAddImages?.addEventListener('click', () => imageInput?.click());
+  btnChangeFile?.addEventListener('click', () => {
+    if (currentTab === 'images') {
+      studioImages.forEach((x) => URL.revokeObjectURL(x.url));
+      studioImages = [];
+      switchTab('images');
+      imageInput?.click();
+    } else {
+      fileInput.click();
+    }
+  });
+
+  // Controles de layout del Estudio de Imágenes
+  const setPerPage = (n) => {
+    studioPerPage = n;
+    document.querySelectorAll('.il-pill-opt[data-per-page]').forEach((b) => {
+      b.classList.toggle('is-active', parseInt(b.dataset.perPage, 10) === n);
+    });
+    renderStudioSheet(1);
+  };
+  document.querySelectorAll('.il-pill-opt[data-per-page]').forEach((b) => {
+    b.addEventListener('click', () => setPerPage(parseInt(b.dataset.perPage, 10)));
+  });
+  studioOrient?.addEventListener('change', () => {
+    studioOrientation = studioOrient.value;
+    renderStudioSheet(currentPreviewPage);
+  });
+  studioFit?.addEventListener('change', () => {
+    studioFitMode = studioFit.value;
+    renderStudioSheet(currentPreviewPage);
+  });
+
+  // Presets rápidos de kiosko
+  btnPresetIne?.addEventListener('click', () => {
+    studioOrientation = 'portrait';
+    studioFitMode = 'contain';
+    if (studioOrient) studioOrient.value = 'portrait';
+    if (studioFit) studioFit.value = 'contain';
+    setPerPage(2);
+  });
+  btnPresetPhotos?.addEventListener('click', () => {
+    studioOrientation = 'portrait';
+    studioFitMode = 'cover';
+    if (studioOrient) studioOrient.value = 'portrait';
+    if (studioFit) studioFit.value = 'cover';
+    setPerPage(4);
+  });
 
   // Drag & Drop en mesa de trabajo
   if (dropzone) {
@@ -294,10 +686,40 @@
       })
     );
     dropzone.addEventListener('drop', (e) => {
-      const f = e.dataTransfer?.files?.[0];
-      if (f) handleSelectedPdf(f);
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (files.length === 0) return;
+      if (files.length > 1 || files[0].type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(files[0].name)) {
+        switchTab('images');
+        addStudioImages(files);
+      } else {
+        handleSelectedDocument(files[0]);
+      }
     });
   }
+
+  // ===================== COMPILADOR A PDF (PDFLib) =====================
+  const buildPdfBlobFromCanvases = async (totalSheets, drawFn) => {
+    if (!window.PDFLib) {
+      throw new Error('No se cargó el generador PDF (pdf-lib). Recarga la página.');
+    }
+    const { PDFDocument } = window.PDFLib;
+    const outPdf = await PDFDocument.create();
+    const offscreen = document.createElement('canvas');
+
+    for (let i = 0; i < totalSheets; i++) {
+      drawFn(offscreen, i);
+      const dataUrl = offscreen.toDataURL('image/jpeg', 0.92);
+      const jpgBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
+      const embedded = await outPdf.embedJpg(jpgBytes);
+      const isLand = offscreen.width > offscreen.height;
+      const pageW = isLand ? 792 : 612;
+      const pageH = isLand ? 612 : 792;
+      const page = outPdf.addPage([pageW, pageH]);
+      page.drawImage(embedded, { x: 0, y: 0, width: pageW, height: pageH });
+    }
+    const pdfBytes = await outPdf.save();
+    return new Blob([pdfBytes], { type: 'application/pdf' });
+  };
 
   document.querySelectorAll('input[name="il_mode"]').forEach((r) => {
     r.addEventListener('change', () => {
@@ -316,12 +738,12 @@
         stationStatusEl.textContent = '● En línea';
         stationStatusEl.classList.remove('is-offline');
       } else {
-        stationStatusEl.textContent = '○ En espera de agente';
+        stationStatusEl.textContent = '○ En espera';
         stationStatusEl.classList.add('is-offline');
       }
     })
     .catch(() => {
-      stationStatusEl.textContent = '○ Verificando';
+      stationStatusEl.textContent = '○ ...';
     });
 
   const setStepState = (paymentStatus, jobStatus) => {
@@ -432,23 +854,33 @@
       btnCancel.textContent = 'Cancelar / Nuevo archivo';
     }
 
-    // Limpiar archivo, canvas, controles y pasos
     selectedFile = null;
     pdfDoc = null;
+    docTextPages = null;
     currentPreviewPage = 1;
+    studioImages.forEach((x) => URL.revokeObjectURL(x.url));
+    studioImages = [];
+    studioPerPage = 1;
+    studioOrientation = 'portrait';
+    studioFitMode = 'contain';
+    if (studioOrient) studioOrient.value = 'portrait';
+    if (studioFit) studioFit.value = 'contain';
+    document.querySelectorAll('.il-pill-opt[data-per-page]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.perPage === '1');
+    });
+    if (thumbStrip) thumbStrip.innerHTML = '';
     if (fileInput) fileInput.value = '';
+    if (imageInput) imageInput.value = '';
     if (pdfCanvas) {
       const ctx = pdfCanvas.getContext('2d');
       ctx && ctx.clearRect(0, 0, pdfCanvas.width, pdfCanvas.height);
     }
-    if (pdfStage) pdfStage.style.display = 'none';
-    if (dropzone) dropzone.style.display = 'flex';
-    if (fileNameEl) fileNameEl.textContent = 'Toca o arrastra tu PDF aquí';
-    if (fileMetaEl) fileMetaEl.textContent = 'Conteo automático de páginas · Máx. 25 MB';
     if (pagesInput) pagesInput.value = '1';
     if (pagesDisplay) pagesDisplay.textContent = '-';
     setCopies(1);
     setInkMode('bw');
+    setSidesMode('single');
+    switchTab('docs');
     if (phoneInput) phoneInput.value = '';
     if (errEl) errEl.style.display = 'none';
     const pPay = document.querySelector('[data-step="payment"]');
@@ -500,7 +932,8 @@
       const pages = ordData.pages || 1;
       const copies = ordData.copies || 1;
       const modeLbl = ordData.colorMode === 'color' ? 'Color' : 'B/N';
-      fileEl.textContent = `${fName} · ${pages} pág. × ${copies} copia(s) (${modeLbl})`;
+      const sidesLbl = ordData.duplex ? ' · Doble cara' : '';
+      fileEl.textContent = `${fName} · ${pages} pág. × ${copies} copia(s) (${modeLbl}${sidesLbl})`;
     }
     if (headingEl) headingEl.textContent = 'Autoriza tu pago CoDi';
     statusEl.className = 'il-status-pill';
@@ -697,7 +1130,6 @@
     });
   }
 
-  // Restaurar orden pendiente si el usuario recarga o regresa desde otra pestaña
   const saved = loadActiveOrder();
   if (saved && saved.orderId && !saved.terminal) {
     showPaymentView(saved);
@@ -705,19 +1137,16 @@
 
   btnPay.addEventListener('click', async () => {
     errEl.style.display = 'none';
-    const file = selectedFile || (fileInput.files && fileInput.files[0]);
-    if (!file) {
-      showError('Selecciona o arrastra un archivo PDF primero.');
+
+    if (currentTab === 'images' && studioImages.length === 0) {
+      showError('Agrega al menos una imagen en el Estudio de Imágenes.');
       return;
     }
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      showError('Solo se permiten archivos con extensión .pdf.');
+    if (currentTab === 'docs' && !selectedFile && !(fileInput.files && fileInput.files[0])) {
+      showError('Selecciona o arrastra un documento (PDF, DOCX o TXT) primero.');
       return;
     }
-    if (file.size > 25 * 1024 * 1024) {
-      showError('El archivo PDF excede el tamaño máximo permitido de 25 MB.');
-      return;
-    }
+
     const mode = document.querySelector('input[name="il_mode"]:checked').value;
     const phone = (phoneInput.value || '').replace(/\D+/g, '');
     if (mode === 'pn' && phone.length !== 10) {
@@ -726,13 +1155,40 @@
     }
 
     btnPay.disabled = true;
-    btnPay.textContent = 'Subiendo PDF privado y generando cobro CoDi...';
+    btnPay.textContent = currentTab === 'images' || docTextPages ? 'Generando PDF y cobro CoDi...' : 'Subiendo archivo y generando cobro CoDi...';
 
     try {
+      let uploadBody = null;
+      let uploadName = 'documento.pdf';
+
+      if (currentTab === 'images') {
+        const totalSheets = Math.max(1, Math.ceil(studioImages.length / studioPerPage));
+        uploadBody = await buildPdfBlobFromCanvases(totalSheets, drawStudioSheetToCanvas);
+        uploadName = 'estudio-imagenes.pdf';
+      } else {
+        const docFile = selectedFile || fileInput.files[0];
+        if (docFile.size > 25 * 1024 * 1024) {
+          throw new Error('El archivo excede el tamaño máximo permitido de 25 MB.');
+        }
+        if (docFile.name.toLowerCase().endsWith('.pdf')) {
+          uploadBody = docFile;
+          uploadName = docFile.name;
+        } else if (docTextPages) {
+          uploadBody = await buildPdfBlobFromCanvases(docTextPages.length, (c, i) => drawTextSheetToCanvas(c, docTextPages[i]));
+          uploadName = docFile.name.replace(/\.(docx|txt)$/i, '') + '.pdf';
+        } else {
+          throw new Error('Formato de archivo no válido.');
+        }
+      }
+
+      if (uploadBody.size > 25 * 1024 * 1024) {
+        throw new Error('El PDF generado excede el límite de 25 MB.');
+      }
+
       const upRes = await fetch(restUrl + '/upload-url', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: file.name }),
+        body: JSON.stringify({ filename: uploadName }),
       });
       const upData = await parseJsonSafe(upRes);
       if (!upRes.ok || !upData.uploadUrl) {
@@ -744,13 +1200,14 @@
       const s3Res = await fetch(upData.uploadUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/pdf' },
-        body: file,
+        body: uploadBody,
       });
       if (!s3Res.ok) throw new Error('Error subiendo el PDF al almacenamiento privado');
 
       const pages = parseInt(pagesInput.value || '1', 10);
       const copies = parseInt(copiesInput.value || '1', 10);
       const colorMode = colorSelect.value;
+      const duplex = isDuplex();
 
       const ordRes = await fetch(restUrl + '/order', {
         method: 'POST',
@@ -758,10 +1215,11 @@
         body: JSON.stringify({
           stationId,
           s3Key: upData.s3Key,
-          filename: file.name,
+          filename: uploadName,
           pages,
           copies,
           colorMode,
+          duplex,
           mode,
           phoneNumber: phone,
         }),
@@ -775,10 +1233,11 @@
 
       showPaymentView({
         ...ordData,
-        filename: ordData.filename || file.name,
+        filename: ordData.filename || uploadName,
         pages,
         copies,
         colorMode,
+        duplex,
         mode,
       });
     } catch (e) {

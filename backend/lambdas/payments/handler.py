@@ -82,6 +82,7 @@ def _create_codi_payment(event: Dict[str, Any], mode: str) -> Dict[str, Any]:
         except Exception:
             pass
     color_mode = str(body.get("colorMode") or "bw")
+    duplex = bool(body.get("duplex", False))
     concept = str(body.get("concept") or f"Impresion #{order_id}").strip()
     expiration = max(360, int(body.get("expiration") or 600))
 
@@ -159,6 +160,7 @@ def _create_codi_payment(event: Dict[str, Any], mode: str) -> Dict[str, Any]:
         "copies": copies,
         "pages": pages,
         "colorMode": color_mode,
+        "duplex": duplex,
         "amount": Decimal(str(round(amount, 2))),
         "currency": "MXN",
         "paymentMethod": f"codi_{mode}",
@@ -248,6 +250,7 @@ def _get_status(event: Dict[str, Any]) -> Dict[str, Any]:
             "pages": int(item.get("pages", 1)),
             "copies": int(item.get("copies", 1)),
             "colorMode": item.get("colorMode", "bw"),
+            "duplex": bool(item.get("duplex", False)),
             "mode": str(item.get("paymentMethod", "codi_qr")).replace("codi_", ""),
             "numRef": item.get("numRef", ""),
             "updatedAt": int(item.get("updatedAt", now)),
@@ -385,6 +388,7 @@ def _verify_payment_fallback(event: Dict[str, Any]) -> Dict[str, Any]:
                 "copies": int(item.get("copies", 1)),
                 "pages": int(item.get("pages", 1)),
                 "colorMode": item.get("colorMode", "bw"),
+                "duplex": bool(item.get("duplex", False)),
                 "amount": Decimal(str(round(received_amount, 2))),
                 "transactionId": txn_id,
                 "status": "QUEUED",

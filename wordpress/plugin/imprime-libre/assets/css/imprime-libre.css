@@ -481,7 +481,153 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
     font-size: 18px;
 }
 
-.il-ink-grid, .il-pay-modes {
+/* Pestañas Documentos / Estudio de Imágenes */
+.il-doc-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.il-doc-tab {
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1.5px solid #D4D4D8;
+    background: var(--il-paper);
+    color: var(--il-ink);
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.il-doc-tab.is-active {
+    background: var(--il-ink);
+    color: #FFFFFF;
+    border-color: var(--il-ink);
+    box-shadow: 2px 2px 0 var(--il-codi);
+}
+
+/* Estudio de Imágenes */
+.il-studio-controls {
+    background: var(--il-paper);
+    border: 1.5px solid #D4D4D8;
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 12px;
+}
+.il-preset-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.il-chip-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--il-border);
+    background: var(--il-surface);
+    color: var(--il-ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.il-chip-btn:hover {
+    background: #E4E4E7;
+}
+.il-chip-btn.is-accent {
+    background: var(--il-codi-soft);
+    color: var(--il-codi-dark);
+    border-color: var(--il-codi);
+}
+.il-thumb-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+.il-thumb-item {
+    position: relative;
+    flex: 0 0 74px;
+    background: #FFFFFF;
+    border: 1.5px solid #D4D4D8;
+    border-radius: 8px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.il-thumb-item img {
+    width: 64px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: #F4F4F5;
+}
+.il-thumb-actions {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+    justify-content: space-between;
+}
+.il-thumb-btn {
+    flex: 1;
+    border: 1px solid #D4D4D8;
+    background: var(--il-paper);
+    color: var(--il-ink);
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 0;
+    cursor: pointer;
+}
+.il-thumb-btn.is-del {
+    color: #B91C1C;
+}
+.il-studio-bar {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 8px;
+    align-items: end;
+}
+.il-studio-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.il-layout-pills {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+.il-pill-opt {
+    padding: 7px 0;
+    border-radius: 7px;
+    border: 1.5px solid #D4D4D8;
+    background: #FFFFFF;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.il-pill-opt.is-active {
+    background: var(--il-ink);
+    color: #FFFFFF;
+    border-color: var(--il-ink);
+}
+.il-mini-select {
+    width: 100%;
+    padding: 7px 8px;
+    border-radius: 7px;
+    border: 1.5px solid #D4D4D8;
+    background: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--il-ink);
+}
+
+.il-ink-grid, .il-pay-modes, .il-sides-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
@@ -1012,9 +1158,19 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
         max-width: 200px;
         height: auto !important;
     }
+    .il-doc-tab {
+        font-size: 12px;
+        padding: 8px 6px;
+    }
+    .il-studio-bar {
+        grid-template-columns: 1fr 1fr;
+    }
+    .il-studio-bar > .il-studio-field:first-child {
+        grid-column: 1 / -1;
+    }
 }
 @media (max-width: 360px) {
-    .il-controls-grid, .il-ink-grid, .il-pay-modes {
+    .il-controls-grid, .il-ink-grid, .il-pay-modes, .il-sides-grid {
         grid-template-columns: 1fr;
     }
 }

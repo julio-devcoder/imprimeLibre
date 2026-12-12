@@ -121,13 +121,14 @@ class Imprime_Libre_REST_API {
         $station_id = sanitize_text_field( $req->get_param( 'stationId' ) ?: get_option( 'il_default_station_id', 'estacion-01' ) );
         $s3_key     = sanitize_text_field( $req->get_param( 's3Key' ) ?: '' );
         $filename   = sanitize_file_name( $req->get_param( 'filename' ) ?: 'documento.pdf' );
+        $duplex     = ! empty( $req->get_param( 'duplex' ) );
         $mode       = ( 'pn' === $req->get_param( 'mode' ) ) ? 'pn' : 'qr';
         $phone      = preg_replace( '/\D+/', '', (string) $req->get_param( 'phoneNumber' ) );
         $total      = self::calculate_price( $pages, $copies, $color_mode );
 
         $order = wc_create_order();
         $item  = new WC_Order_Item_Fee();
-        $item->set_name( sprintf( 'Impresión (%d pág. × %d copias, %s)', $pages, $copies, 'color' === $color_mode ? 'Color' : 'B/N' ) );
+        $item->set_name( sprintf( 'Impresión (%d pág. × %d copias, %s, %s)', $pages, $copies, 'color' === $color_mode ? 'Color' : 'B/N', $duplex ? 'Doble cara' : 'Una cara' ) );
         $item->set_total( $total );
         $order->add_item( $item );
         $order->set_currency( 'MXN' );
@@ -138,6 +139,7 @@ class Imprime_Libre_REST_API {
         $order->update_meta_data( '_il_pages', $pages );
         $order->update_meta_data( '_il_copies', $copies );
         $order->update_meta_data( '_il_color_mode', $color_mode );
+        $order->update_meta_data( '_il_duplex', $duplex ? 'yes' : 'no' );
         $order->calculate_totals();
         $order->save();
 
@@ -160,6 +162,7 @@ class Imprime_Libre_REST_API {
                 'copies'      => $copies,
                 'pages'       => $pages,
                 'colorMode'   => $color_mode,
+                'duplex'      => $duplex,
                 'concept'     => 'Imprime Libre #' . $order->get_id(),
                 'phoneNumber' => $phone,
             ) ),
