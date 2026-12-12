@@ -61,7 +61,7 @@
                 <!-- Controles del Estudio de Imágenes (solo visibles en modo Estudio) -->
                 <div id="il-studio-controls" class="il-studio-controls" style="display:none;">
                     <div class="il-preset-row">
-                        <button type="button" id="il-preset-ine" class="il-chip-btn">🪪 INE 2-en-1</button>
+                        <button type="button" id="il-preset-ine" class="il-chip-btn">🪪 2 en 1</button>
                         <button type="button" id="il-preset-photos" class="il-chip-btn">🖼️ 4 Fotos</button>
                         <button type="button" id="il-btn-add-images" class="il-chip-btn is-accent">+ Agregar fotos</button>
                     </div>
