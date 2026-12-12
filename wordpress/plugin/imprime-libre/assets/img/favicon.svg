@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#18181B" stroke="#00A86B" stroke-width="3"/>
+  <rect x="10" y="8" width="11" height="4" rx="1" fill="#00AEEF"/>
+  <rect x="21" y="8" width="11" height="4" rx="1" fill="#EC008C"/>
+  <rect x="32" y="8" width="11" height="4" rx="1" fill="#FFD500"/>
+  <rect x="43" y="8" width="11" height="4" rx="1" fill="#00A86B"/>
+  <text x="32" y="43" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="26" fill="#FFFFFF">IL</text>
+</svg>
