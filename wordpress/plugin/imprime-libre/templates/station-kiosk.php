@@ -15,9 +15,8 @@
         </a>
         <div class="il-topbar-right">
             <div class="il-station-pill">
-                <span class="il-mono-xs">ESTACIÓN</span>
                 <strong id="il-station-label"><?php echo esc_html( $atts['station_id'] ); ?></strong>
-                <span id="il-station-status" class="il-dot-status">Verificando...</span>
+                <span id="il-station-status" class="il-dot-status">● ...</span>
             </div>
             <nav class="il-nav-links">
                 <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="il-nav-link is-active">Imprimir</a>
@@ -39,9 +38,9 @@
                 <span class="il-crop il-crop-tl"></span><span class="il-crop il-crop-tr"></span>
                 <span class="il-crop il-crop-bl"></span><span class="il-crop il-crop-br"></span>
                 <div class="il-dropzone-badge">PDF</div>
-                <strong id="il-file-name">Arrastra tu PDF aquí o toca para elegir</strong>
-                <small id="il-file-meta">Máximo 25 MB · Conteo real de páginas en pantalla</small>
-                <span class="il-dropzone-cta">Seleccionar archivo PDF</span>
+                <strong id="il-file-name">Toca o arrastra tu PDF aquí</strong>
+                <small id="il-file-meta">Conteo automático de páginas · Máx. 25 MB</small>
+                <span class="il-dropzone-cta">Elegir archivo</span>
             </label>
 
             <div id="il-pdf-stage" class="il-pdf-stage" style="display:none;">
@@ -74,13 +73,13 @@
         <!-- COLUMNA DERECHA: CONFIGURACIÓN TÁCTIL Y TICKET -->
         <div class="il-panel il-config-panel">
             <div class="il-panel-head">
-                <span class="il-step-tag">02 / CONFIGURACIÓN Y PAGO</span>
+                <span class="il-step-tag">02 / CONFIGURACIÓN</span>
                 <span class="il-mono-xs">MXN · 0% COMISIÓN</span>
             </div>
 
             <div class="il-controls-grid">
                 <div class="il-control-box">
-                    <span class="il-control-label">Páginas detectadas</span>
+                    <span class="il-control-label">Páginas</span>
                     <div class="il-pages-pill">
                         <strong id="il-pages-display" class="il-pages-val">-</strong>
                         <input type="hidden" id="il-pages" value="1" />
@@ -100,13 +99,13 @@
             </div>
 
             <div class="il-control-group">
-                <span class="il-control-label">Modo de tinta (vista previa en vivo)</span>
+                <span class="il-control-label">Modo de tinta</span>
                 <div class="il-ink-grid">
                     <label class="il-choice-card is-selected" id="il-ink-bw">
                         <input type="radio" name="il_color_opt" value="bw" checked />
                         <span class="il-swatch il-swatch-bw"></span>
                         <span>
-                            <strong>Blanco y Negro</strong>
+                            <strong>B/N</strong>
                             <small class="il-mono-xs">$<?php echo esc_html( number_format( floatval( get_option( 'il_price_bw', 0.01 ) ), 2 ) ); ?> / pág.</small>
                         </span>
                     </label>
@@ -114,7 +113,7 @@
                         <input type="radio" name="il_color_opt" value="color" />
                         <span class="il-swatch il-swatch-cmyk"><i></i><i></i><i></i><i></i></span>
                         <span>
-                            <strong>Full Color</strong>
+                            <strong>Color</strong>
                             <small class="il-mono-xs">$<?php echo esc_html( number_format( floatval( get_option( 'il_price_color', 0.05 ) ), 2 ) ); ?> / pág.</small>
                         </span>
                     </label>
@@ -126,20 +125,20 @@
             </div>
 
             <div class="il-control-group">
-                <span class="il-control-label">Cobro bancario CoDi (vía Pey)</span>
+                <span class="il-control-label">Pago CoDi (Pey)</span>
                 <div class="il-pay-modes">
                     <label class="il-choice-card is-selected" id="il-card-pn">
                         <input type="radio" name="il_mode" value="pn" checked />
                         <span>
                             <strong>Push CoDi</strong>
-                            <small>Directo a tu celular</small>
+                            <small>A tu celular</small>
                         </span>
                     </label>
                     <label class="il-choice-card" id="il-card-qr">
                         <input type="radio" name="il_mode" value="qr" />
                         <span>
-                            <strong>Código QR CoDi</strong>
-                            <small>Escanea con tu app</small>
+                            <strong>QR CoDi</strong>
+                            <small>Con tu cámara</small>
                         </span>
                     </label>
                 </div>
@@ -153,10 +152,10 @@
             <div class="il-ticket">
                 <div class="il-ticket-row">
                     <span>Desglose</span>
-                    <span id="il-quote-breakdown" class="il-mono-sm">1 pág. × 1 copia</span>
+                    <span id="il-quote-breakdown" class="il-mono-sm">1 pág. × 1 · $0.01 B/N</span>
                 </div>
                 <div class="il-ticket-row">
-                    <span>Comisión bancaria CoDi</span>
+                    <span>Comisión CoDi</span>
                     <span class="il-mono-sm il-text-green">$0.00 MXN</span>
                 </div>
                 <div class="il-ticket-total">
@@ -165,7 +164,7 @@
                 </div>
             </div>
 
-            <button type="button" id="il-btn-pay" class="il-btn-primary">Generar orden WooCommerce y cobrar con CoDi</button>
+            <button type="button" id="il-btn-pay" class="il-btn-primary">Continuar y pagar con CoDi</button>
             <p id="il-error-msg" class="il-error" style="display:none;"></p>
         </div>
     </div>
@@ -217,5 +216,5 @@
         </div>
     </div>
 
-    <footer class="il-footer">IMPRIME LIBRE · HACKATÓN MÉXICO 2026 · PAGOS CODI 0% COMISIÓN CON PEY + WOOCOMMERCE + AWS</footer>
+    <footer class="il-footer">ImprimeLibre · Hackatón México 2026 · CoDi 0% comisión</footer>
 </div>

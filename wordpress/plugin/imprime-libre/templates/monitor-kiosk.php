@@ -53,5 +53,5 @@
         </div>
     </div>
 
-    <footer class="il-footer">IMPRIME LIBRE · HACKATÓN MÉXICO 2026 · PAGOS CODI 0% COMISIÓN CON PEY + WOOCOMMERCE + AWS</footer>
+    <footer class="il-footer">ImprimeLibre · Hackatón México 2026 · CoDi 0% comisión</footer>
 </div>

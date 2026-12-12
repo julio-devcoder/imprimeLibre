@@ -166,7 +166,7 @@
     const total = pages * copies * unit;
     totalEl.textContent = `$${total.toFixed(2)} MXN`;
     if (breakdownEl) {
-      breakdownEl.textContent = `${pages} pág. × ${copies} copia(s) × $${unit.toFixed(2)} (${isColor ? 'Color' : 'B/N'})`;
+      breakdownEl.textContent = `${pages} pág. × ${copies} · $${unit.toFixed(2)} ${isColor ? 'Color' : 'B/N'}`;
     }
   };
 
@@ -443,8 +443,8 @@
     }
     if (pdfStage) pdfStage.style.display = 'none';
     if (dropzone) dropzone.style.display = 'flex';
-    if (fileNameEl) fileNameEl.textContent = 'Arrastra tu PDF aquí o toca para elegir';
-    if (fileMetaEl) fileMetaEl.textContent = 'Máximo 25 MB · Conteo real de páginas en pantalla';
+    if (fileNameEl) fileNameEl.textContent = 'Toca o arrastra tu PDF aquí';
+    if (fileMetaEl) fileMetaEl.textContent = 'Conteo automático de páginas · Máx. 25 MB';
     if (pagesInput) pagesInput.value = '1';
     if (pagesDisplay) pagesDisplay.textContent = '-';
     setCopies(1);
@@ -459,7 +459,7 @@
     if (pDone) pDone.className = 'il-pstep';
     updateQuote();
     btnPay.disabled = false;
-    btnPay.textContent = 'Generar orden WooCommerce y cobrar con CoDi';
+    btnPay.textContent = 'Continuar y pagar con CoDi';
   };
 
   const showPaymentView = (ordData) => {
@@ -784,7 +784,7 @@
     } catch (e) {
       showError(e.message || 'Ocurrió un error', e.errorType);
       btnPay.disabled = false;
-      btnPay.textContent = 'Generar orden WooCommerce y cobrar con CoDi';
+      btnPay.textContent = 'Continuar y pagar con CoDi';
     }
   });
 })();

@@ -248,9 +248,13 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
     padding-bottom: 12px;
     margin-bottom: 16px;
     border-bottom: 1px dashed #D4D4D8;
+}
+.il-step-tag, .il-mono-xs {
+    white-space: nowrap;
 }
 .il-privacy-cue {
     font-size: 12px;
@@ -483,6 +487,7 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
     gap: 10px;
 }
 .il-choice-card {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -494,7 +499,11 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
     transition: all 0.15s ease;
 }
 .il-choice-card input[type="radio"] {
-    accent-color: var(--il-codi);
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
 }
 .il-choice-card.is-selected {
     border-color: var(--il-border);
@@ -564,9 +573,14 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
 .il-ticket-row {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
+    gap: 14px;
     font-size: 13px;
     color: var(--il-muted);
     margin-bottom: 6px;
+}
+.il-ticket-row > span:last-child {
+    text-align: right;
 }
 .il-ticket-total {
     display: flex;
@@ -953,12 +967,21 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
         max-height: 280px;
     }
     .il-controls-grid {
-        grid-template-columns: 1fr 1.2fr;
-        gap: 8px;
+        grid-template-columns: 1fr 1.25fr;
+        gap: 10px;
+        align-items: end;
     }
     .il-choice-card {
-        padding: 10px;
-        gap: 7px;
+        padding: 11px 12px;
+        gap: 9px;
+    }
+    .il-choice-card small {
+        white-space: nowrap;
+    }
+    .il-footer {
+        font-size: 11px;
+        line-height: 1.5;
+        padding: 14px 4px;
     }
     .il-ticket-total strong {
         font-size: 21px;
