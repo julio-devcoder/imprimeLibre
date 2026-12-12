@@ -112,7 +112,7 @@ class ImprimeLibreStack(Stack):
         table.grant_read_write_data(stations_fn)
 
         docs_bucket.grant_read_write(payments_fn)
-        docs_bucket.grant_read(stations_fn)
+        docs_bucket.grant_read_write(stations_fn)
 
         # 3. API Gateway HTTP API (v2) - bajo costo / Free Tier
         http_api = apigwv2.HttpApi(
@@ -143,6 +143,7 @@ class ImprimeLibreStack(Stack):
         add_route("/payments/codi/pn", [apigwv2.HttpMethod.POST], payments_fn, "CodiPnInteg")
         add_route("/payments/status/{order_id}", [apigwv2.HttpMethod.GET], payments_fn, "PayStatusInteg")
         add_route("/payments/verify/{order_id}", [apigwv2.HttpMethod.POST], payments_fn, "PayVerifyInteg")
+        add_route("/payments/cancel/{order_id}", [apigwv2.HttpMethod.POST], payments_fn, "PayCancelInteg")
         add_route("/webhooks/pey", [apigwv2.HttpMethod.POST], webhooks_fn, "PeyWebhookInteg")
         add_route("/stations", [apigwv2.HttpMethod.GET], stations_fn, "ListStationsInteg")
         add_route("/stations/{station_id}/jobs", [apigwv2.HttpMethod.GET], stations_fn, "StationJobsInteg")

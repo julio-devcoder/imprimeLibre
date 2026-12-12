@@ -52,6 +52,12 @@ class Imprime_Libre_REST_API {
             'permission_callback' => '__return_true',
         ) );
 
+        register_rest_route( 'imprime-libre/v1', '/cancel/(?P<order_id>[a-zA-Z0-9_-]+)', array(
+            'methods'             => 'POST',
+            'callback'            => array( $this, 'handle_cancel' ),
+            'permission_callback' => '__return_true',
+        ) );
+
         register_rest_route( 'imprime-libre/v1', '/webhook-sync', array(
             'methods'             => 'POST',
             'callback'            => array( $this, 'handle_webhook_sync' ),
@@ -96,7 +102,12 @@ class Imprime_Libre_REST_API {
         if ( is_wp_error( $res ) ) {
             return new WP_Error( 'aws_error', $res->get_error_message(), array( 'status' => 502 ) );
         }
-        return rest_ensure_response( json_decode( wp_remote_retrieve_body( $res ), true ) );
+        $code = wp_remote_retrieve_response_code( $res );
+        $body = json_decode( wp_remote_retrieve_body( $res ), true );
+        if ( $code < 200 || $code >= 300 || ! empty( $body['error'] ) ) {
+            return new WP_Error( 'upload_url_error', $body['error'] ?? 'Error preparando la subida del PDF', array( 'status' => $code >= 400 ? $code : 400 ) );
+        }
+        return rest_ensure_response( $body );
     }
 
     public function handle_create_order( WP_REST_Request $req ) {
@@ -109,6 +120,7 @@ class Imprime_Libre_REST_API {
         $color_mode = sanitize_text_field( $req->get_param( 'colorMode' ) ?: 'bw' );
         $station_id = sanitize_text_field( $req->get_param( 'stationId' ) ?: get_option( 'il_default_station_id', 'estacion-01' ) );
         $s3_key     = sanitize_text_field( $req->get_param( 's3Key' ) ?: '' );
+        $filename   = sanitize_file_name( $req->get_param( 'filename' ) ?: 'documento.pdf' );
         $mode       = ( 'pn' === $req->get_param( 'mode' ) ) ? 'pn' : 'qr';
         $phone      = preg_replace( '/\D+/', '', (string) $req->get_param( 'phoneNumber' ) );
         $total      = self::calculate_price( $pages, $copies, $color_mode );
@@ -143,6 +155,7 @@ class Imprime_Libre_REST_API {
                 'orderId'     => (string) $order->get_id(),
                 'stationId'   => $station_id,
                 's3Key'       => $s3_key,
+                'filename'    => $filename,
                 'amount'      => $total,
                 'copies'      => $copies,
                 'pages'       => $pages,
@@ -158,7 +171,14 @@ class Imprime_Libre_REST_API {
         $code = wp_remote_retrieve_response_code( $res );
         $body = json_decode( wp_remote_retrieve_body( $res ), true );
         if ( $code < 200 || $code >= 300 ) {
-            return new WP_Error( 'pey_api_error', $body['error'] ?? 'Error al generar cobro CoDi', array( 'status' => $code ) );
+            return new WP_Error(
+                'pey_api_error',
+                $body['error'] ?? 'Error al generar cobro CoDi',
+                array(
+                    'status'    => $code,
+                    'errorType' => $body['errorType'] ?? 'PEY_API_ERROR',
+                )
+            );
         }
 
         $order->update_meta_data( '_il_codi_qr_id', $body['codiQrId'] ?? '' );
@@ -166,11 +186,14 @@ class Imprime_Libre_REST_API {
         $order->save();
 
         return rest_ensure_response( array(
-            'orderId'  => (string) $order->get_id(),
-            'amount'   => $total,
-            'mode'     => $mode,
-            'qrString' => $body['qrString'] ?? null,
-            'numRef'   => $body['numRef'] ?? null,
+            'orderId'    => (string) $order->get_id(),
+            'amount'     => $total,
+            'mode'       => $mode,
+            'qrString'   => $body['qrString'] ?? null,
+            'numRef'     => $body['numRef'] ?? null,
+            'expiresAt'  => $body['expiresAt'] ?? null,
+            'expiration' => $body['expiration'] ?? 600,
+            'filename'   => $body['filename'] ?? $filename,
         ) );
     }
 
@@ -181,7 +204,48 @@ class Imprime_Libre_REST_API {
         if ( is_wp_error( $res ) ) {
             return new WP_Error( 'aws_error', $res->get_error_message(), array( 'status' => 502 ) );
         }
-        return rest_ensure_response( json_decode( wp_remote_retrieve_body( $res ), true ) );
+        $code = wp_remote_retrieve_response_code( $res );
+        $body = json_decode( wp_remote_retrieve_body( $res ), true );
+        if ( $code < 200 || $code >= 300 || ! empty( $body['error'] ) ) {
+            return new WP_Error( 'status_error', $body['error'] ?? 'Orden no encontrada', array( 'status' => $code >= 400 ? $code : 404 ) );
+        }
+        if ( ! empty( $body['paymentStatus'] ) && 'EXPIRED' === $body['paymentStatus'] && function_exists( 'wc_get_order' ) ) {
+            $order = wc_get_order( intval( $order_id ) );
+            if ( $order && ! $order->is_paid() && 'cancelled' !== $order->get_status() ) {
+                $order->update_status( 'cancelled', 'Cobro CoDi expirado sin pago.' );
+                $order->save();
+            }
+        }
+        return rest_ensure_response( $body );
+    }
+
+    public function handle_cancel( WP_REST_Request $req ) {
+        $order_id = sanitize_text_field( $req->get_param( 'order_id' ) );
+        $api_url  = rtrim( get_option( 'il_aws_api_url', '' ), '/' );
+        $secret   = get_option( 'il_internal_secret', '' );
+        $res      = wp_remote_post( $api_url . '/payments/cancel/' . rawurlencode( $order_id ), array(
+            'timeout' => 10,
+            'headers' => array(
+                'Content-Type'      => 'application/json',
+                'X-Internal-Secret' => $secret,
+            ),
+        ) );
+        if ( is_wp_error( $res ) ) {
+            return new WP_Error( 'aws_error', $res->get_error_message(), array( 'status' => 502 ) );
+        }
+        $code = wp_remote_retrieve_response_code( $res );
+        $body = json_decode( wp_remote_retrieve_body( $res ), true );
+        if ( $code < 200 || $code >= 300 || ! empty( $body['error'] ) ) {
+            return new WP_Error( 'cancel_error', $body['error'] ?? 'No se pudo cancelar la orden', array( 'status' => $code >= 400 ? $code : 400 ) );
+        }
+        if ( function_exists( 'wc_get_order' ) ) {
+            $order = wc_get_order( intval( $order_id ) );
+            if ( $order && ! $order->is_paid() && 'cancelled' !== $order->get_status() ) {
+                $order->update_status( 'cancelled', 'Orden cancelada por el usuario antes del pago CoDi.' );
+                $order->save();
+            }
+        }
+        return rest_ensure_response( $body );
     }
 
     public function handle_stations() {
@@ -210,7 +274,11 @@ class Imprime_Libre_REST_API {
         if ( is_wp_error( $res ) ) {
             return new WP_Error( 'aws_error', $res->get_error_message(), array( 'status' => 502 ) );
         }
+        $code = wp_remote_retrieve_response_code( $res );
         $data = json_decode( wp_remote_retrieve_body( $res ), true );
+        if ( $code < 200 || $code >= 300 || ! empty( $data['error'] ) ) {
+            return new WP_Error( 'verify_error', $data['error'] ?? 'No se pudo verificar la orden', array( 'status' => $code >= 400 ? $code : 404 ) );
+        }
         if ( ! empty( $data['paymentStatus'] ) && 'PAID' === $data['paymentStatus'] && function_exists( 'wc_get_order' ) ) {
             $order = wc_get_order( intval( $order_id ) );
             if ( $order && ! $order->is_paid() ) {

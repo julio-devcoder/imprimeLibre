@@ -25,6 +25,7 @@ fi
 
 wp option update home "$WP_URL" --allow-root
 wp option update siteurl "$WP_URL" --allow-root
+wp language core install es_MX --activate --allow-root || true
 wp rewrite structure '/%postname%/' --allow-root
 
 wp plugin install woocommerce --activate --allow-root
@@ -59,5 +60,20 @@ if [ -n "$STATION_PAGE_ID" ]; then
   wp option update show_on_front page --allow-root
   wp option update page_on_front "$STATION_PAGE_ID" --allow-root
 fi
+
+# Limpiar páginas/entradas innecesarias de plantilla y WooCommerce en menú
+for SLUG in sample-page hello-world; do
+  PID=$(wp post list --post_type=page,post --name="$SLUG" --field=ID --allow-root | head -n 1 || true)
+  if [ -n "$PID" ]; then
+    wp post delete "$PID" --force --allow-root
+  fi
+done
+
+for SLUG in shop cart my-account; do
+  PID=$(wp post list --post_type=page --name="$SLUG" --field=ID --allow-root | head -n 1 || true)
+  if [ -n "$PID" ]; then
+    wp post update "$PID" --post_status=draft --allow-root
+  fi
+done
 
 echo "WordPress + WooCommerce + Imprime Libre configurados en $WP_URL"

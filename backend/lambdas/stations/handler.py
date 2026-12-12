@@ -147,15 +147,26 @@ def _job_status(event: Dict[str, Any], job_id: str) -> Dict[str, Any]:
     if not job:
         return json_response(404, {"error": "Trabajo no encontrado"})
 
+    file_deleted = False
+    if new_status == "COMPLETED" and job.get("s3Key"):
+        bucket = get_env("DOCS_BUCKET")
+        if bucket:
+            try:
+                get_s3_client().delete_object(Bucket=bucket, Key=job["s3Key"])
+                file_deleted = True
+            except Exception as e:
+                print(f"Aviso borrando S3 {job.get('s3Key')}: {e}")
+
     station_id = job.get("stationId", "estacion-01")
     table.update_item(
         Key={"PK": f"JOB#{job_id}", "SK": "META"},
-        UpdateExpression="SET #st = :st, GSI1PK = :gsi, detail = :det, updatedAt = :u",
+        UpdateExpression="SET #st = :st, GSI1PK = :gsi, detail = :det, fileDeleted = :fd, updatedAt = :u",
         ExpressionAttributeNames={"#st": "status"},
         ExpressionAttributeValues={
             ":st": new_status,
             ":gsi": f"STATION#{station_id}#{new_status}",
             ":det": str(body.get("detail") or "")[:300],
+            ":fd": file_deleted,
             ":u": now,
         },
     )
@@ -167,7 +178,7 @@ def _job_status(event: Dict[str, Any], job_id: str) -> Dict[str, Any]:
             ExpressionAttributeValues={":st": new_status, ":u": now},
         )
 
-    return json_response(200, {"ok": True, "jobId": job_id, "status": new_status})
+    return json_response(200, {"ok": True, "jobId": job_id, "status": new_status, "fileDeleted": file_deleted})
 
 
 def _station_jobs(station_id: str) -> Dict[str, Any]:
