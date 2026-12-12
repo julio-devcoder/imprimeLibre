@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Imprime Libre — Estación de Impresión CoDi + Pasarela Pey
  * Description: Convierte WordPress/WooCommerce en una estación de impresión autónoma con pagos CoDi (QR y Push) mediante la API de Pey y backend serverless AWS.
- * Version: 2.0.3
+ * Version: 2.0.4
  * Author: Equipo Imprime Libre (Hackatón México 2026)
  * Requires at least: 6.4
  * Requires PHP: 8.0
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'IMPRIME_LIBRE_VERSION', '2.0.3' );
+define( 'IMPRIME_LIBRE_VERSION', '2.0.4' );
 define( 'IMPRIME_LIBRE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'IMPRIME_LIBRE_URL', plugin_dir_url( __FILE__ ) );
 
@@ -115,12 +115,13 @@ add_filter( 'body_class', function ( $classes ) {
 } );
 
 add_filter( 'get_site_icon_url', function () {
-    return IMPRIME_LIBRE_URL . 'assets/img/favicon.svg?ver=' . IMPRIME_LIBRE_VERSION;
+    return IMPRIME_LIBRE_URL . 'assets/img/logo-imprime-libre.png?ver=' . IMPRIME_LIBRE_VERSION;
 } );
 
 add_action( 'wp_head', function () {
-    $icon = esc_url( IMPRIME_LIBRE_URL . 'assets/img/favicon.svg?ver=' . IMPRIME_LIBRE_VERSION );
-    echo '<link rel="icon" type="image/svg+xml" href="' . $icon . '" />' . "\n";
+    $icon = esc_url( IMPRIME_LIBRE_URL . 'assets/img/logo-imprime-libre.png?ver=' . IMPRIME_LIBRE_VERSION );
+    echo '<link rel="icon" type="image/png" href="' . $icon . '" />' . "\n";
+    echo '<link rel="apple-touch-icon" href="' . $icon . '" />' . "\n";
 }, 99 );
 
 new Imprime_Libre_Admin();

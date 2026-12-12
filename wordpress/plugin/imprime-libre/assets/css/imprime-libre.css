@@ -108,6 +108,16 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
     align-items: center;
     gap: 12px;
 }
+.il-logo-img {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    object-fit: cover;
+    border: 1.5px solid var(--il-border);
+    background: #000000;
+    display: block;
+    flex: 0 0 44px;
+}
 .il-logo-mark {
     width: 40px;
     height: 40px;

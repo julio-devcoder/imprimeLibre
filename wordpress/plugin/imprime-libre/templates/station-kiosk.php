@@ -7,9 +7,7 @@
 
     <header class="il-topbar">
         <div class="il-brand">
-            <div class="il-logo-mark">
-                <span>IL</span>
-            </div>
+            <img src="<?php echo esc_url( IMPRIME_LIBRE_URL . 'assets/img/logo-imprime-libre.png?ver=' . IMPRIME_LIBRE_VERSION ); ?>" alt="Imprime Libre" class="il-logo-img" />
             <div>
                 <strong>IMPRIME LIBRE</strong>
                 <small>ESTACIÓN AUTÓNOMA · CODI 0% COMISIÓN</small>
