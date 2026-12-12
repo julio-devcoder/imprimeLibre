@@ -540,7 +540,7 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
     border: 1.5px solid #D4D4D8;
     border-radius: 10px;
     font-family: "JetBrains Mono", monospace;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--il-ink);
 }
 .il-field input:focus {
@@ -893,15 +893,97 @@ body.il-app-page .is-layout-constrained > .il-shell.il-shell-wide {
         grid-template-columns: 1fr;
     }
     .il-dropzone {
-        min-height: 220px;
+        min-height: 200px;
     }
 }
-@media (max-width: 560px) {
-    .il-controls-grid, .il-ink-grid, .il-pay-modes {
-        grid-template-columns: 1fr;
+@media (max-width: 600px) {
+    .il-shell {
+        padding: 0 10px 24px;
+        overflow-x: hidden;
     }
     .il-topbar {
+        padding: 10px 12px;
+        gap: 10px;
+        margin-bottom: 14px;
+        box-shadow: 3px 3px 0 var(--il-border);
+    }
+    .il-brand small {
+        font-size: 9px;
+    }
+    .il-topbar-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .il-station-pill {
+        padding: 4px 10px;
+        font-size: 11px;
+        gap: 5px;
+    }
+    .il-nav-link {
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+    .il-panel {
+        padding: 14px;
+        border-radius: 14px;
+        box-shadow: 3px 3px 0 var(--il-border);
+    }
+    .il-panel-head {
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+    }
+    .il-dropzone {
+        min-height: 170px;
+        padding: 18px 14px;
+    }
+    .il-paper-desk {
+        min-height: 220px;
+        padding: 12px;
+    }
+    #il-pdf-canvas {
+        max-height: 280px;
+    }
+    .il-controls-grid {
+        grid-template-columns: 1fr 1.2fr;
+        gap: 8px;
+    }
+    .il-choice-card {
+        padding: 10px;
+        gap: 7px;
+    }
+    .il-ticket-total strong {
+        font-size: 21px;
+    }
+    .il-btn-primary {
+        min-height: 48px;
+        font-size: 14px;
+    }
+    .il-order-head {
         flex-direction: column;
-        align-items: flex-start;
+        gap: 8px;
+    }
+    .il-order-amount-box {
+        text-align: left;
+    }
+    .il-pstep {
+        font-size: 10px;
+        padding: 7px 2px;
+    }
+    .il-action-row {
+        flex-direction: column;
+    }
+    .il-btn-secondary, .il-btn-ghost {
+        width: 100%;
+        min-height: 44px;
+    }
+    .il-qr-box canvas, .il-qr-box img {
+        max-width: 200px;
+        height: auto !important;
+    }
+}
+@media (max-width: 360px) {
+    .il-controls-grid, .il-ink-grid, .il-pay-modes {
+        grid-template-columns: 1fr;
     }
 }

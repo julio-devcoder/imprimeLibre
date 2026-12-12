@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Imprime Libre — Estación de Impresión CoDi + Pasarela Pey
  * Description: Convierte WordPress/WooCommerce en una estación de impresión autónoma con pagos CoDi (QR y Push) mediante la API de Pey y backend serverless AWS.
- * Version: 2.0.2
+ * Version: 2.0.3
  * Author: Equipo Imprime Libre (Hackatón México 2026)
  * Requires at least: 6.4
  * Requires PHP: 8.0
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'IMPRIME_LIBRE_VERSION', '2.0.2' );
+define( 'IMPRIME_LIBRE_VERSION', '2.0.3' );
 define( 'IMPRIME_LIBRE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'IMPRIME_LIBRE_URL', plugin_dir_url( __FILE__ ) );
 

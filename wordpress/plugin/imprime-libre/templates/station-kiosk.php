@@ -28,14 +28,6 @@
         </div>
     </header>
 
-    <section class="il-editorial-hero">
-        <div class="il-hero-kicker">
-            <span class="il-tag-codi">PAGO INSTANTÁNEO CODI</span>
-            <span class="il-tag-stack">WOOCOMMERCE + PEY + AWS</span>
-        </div>
-        <h1>Sube tu PDF, previsualiza tu hoja y paga al instante sin efectivo.</h1>
-    </section>
-
     <div id="il-step-upload" class="il-workspace">
         <!-- COLUMNA IZQUIERDA: MESA DE PREVISUALIZACIÓN -->
         <div class="il-panel il-preview-stage">
