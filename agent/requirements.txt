@@ -1,0 +1,1 @@
+# El agente usa solo librería estándar de Python 3.11+ (opcional pywin32 en Windows para impresoras físicas avanzadas)

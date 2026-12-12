@@ -1,0 +1,35 @@
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+
+# AWS CDK
+cdk.out/
+.cdk.staging/
+cdk-outputs.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / CDK
+node_modules/
+npm-debug.log*
+
+# WordPress / Local data / Uploaded PDFs
+wp-content/uploads/
+data/
+tmp/
+*.zip
+*.pdf
+!docs/*.pdf
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,94 @@
+<?php
+/**
+ * Plugin Name: Imprime Libre — Estación de Impresión CoDi + Pasarela Pey
+ * Description: Convierte WordPress/WooCommerce en una estación de impresión autónoma con pagos CoDi (QR y Push) mediante la API de Pey y backend serverless AWS.
+ * Version: 1.0.0
+ * Author: Equipo Imprime Libre (Hackatón México 2026)
+ * Requires at least: 6.4
+ * Requires PHP: 8.0
+ * WC requires at least: 8.0
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+define( 'IMPRIME_LIBRE_VERSION', '1.0.0' );
+define( 'IMPRIME_LIBRE_PATH', plugin_dir_path( __FILE__ ) );
+define( 'IMPRIME_LIBRE_URL', plugin_dir_url( __FILE__ ) );
+
+// Declarar compatibilidad HPOS (High-Performance Order Storage) en WooCommerce
+add_action( 'before_woocommerce_init', function () {
+    if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+    }
+} );
+
+require_once IMPRIME_LIBRE_PATH . 'includes/class-il-admin.php';
+require_once IMPRIME_LIBRE_PATH . 'includes/class-il-rest-api.php';
+
+add_action( 'plugins_loaded', function () {
+    if ( class_exists( 'WC_Payment_Gateway' ) ) {
+        require_once IMPRIME_LIBRE_PATH . 'includes/class-il-gateway-pey.php';
+        add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
+            $gateways[] = 'WC_Gateway_Imprime_Libre_Pey';
+            return $gateways;
+        } );
+    }
+} );
+
+add_action( 'wp_enqueue_scripts', function () {
+    wp_register_style(
+        'imprime-libre-css',
+        IMPRIME_LIBRE_URL . 'assets/css/imprime-libre.css',
+        array(),
+        IMPRIME_LIBRE_VERSION
+    );
+    wp_register_script(
+        'imprime-libre-qrcode',
+        'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+        array(),
+        '1.0.0',
+        true
+    );
+    wp_register_script(
+        'imprime-libre-js',
+        IMPRIME_LIBRE_URL . 'assets/js/imprime-libre.js',
+        array( 'imprime-libre-qrcode' ),
+        IMPRIME_LIBRE_VERSION,
+        true
+    );
+} );
+
+add_shortcode( 'imprime_libre_station', function ( $atts ) {
+    $atts = shortcode_atts( array( 'station_id' => get_option( 'il_default_station_id', 'estacion-01' ) ), $atts );
+    wp_enqueue_style( 'imprime-libre-css' );
+    wp_enqueue_script( 'imprime-libre-js' );
+    wp_localize_script( 'imprime-libre-js', 'ImprimeLibreConfig', array(
+        'restUrl'      => esc_url_raw( rest_url( 'imprime-libre/v1' ) ),
+        'stationId'    => sanitize_text_field( $atts['station_id'] ),
+        'priceBw'      => floatval( get_option( 'il_price_bw', 2.00 ) ),
+        'priceColor'   => floatval( get_option( 'il_price_color', 5.00 ) ),
+        'nonce'        => wp_create_nonce( 'wp_rest' ),
+    ) );
+    ob_start();
+    include IMPRIME_LIBRE_PATH . 'templates/station-kiosk.php';
+    return ob_get_clean();
+} );
+
+add_shortcode( 'imprime_libre_monitor', function ( $atts ) {
+    $atts = shortcode_atts( array( 'station_id' => get_option( 'il_default_station_id', 'estacion-01' ) ), $atts );
+    wp_enqueue_style( 'imprime-libre-css' );
+    wp_enqueue_script( 'imprime-libre-js' );
+    wp_localize_script( 'imprime-libre-js', 'ImprimeLibreConfig', array(
+        'restUrl'   => esc_url_raw( rest_url( 'imprime-libre/v1' ) ),
+        'stationId' => sanitize_text_field( $atts['station_id'] ),
+        'isMonitor' => true,
+    ) );
+    ob_start();
+    include IMPRIME_LIBRE_PATH . 'templates/monitor-kiosk.php';
+    return ob_get_clean();
+} );
+
+new Imprime_Libre_Admin();
+new Imprime_Libre_REST_API();

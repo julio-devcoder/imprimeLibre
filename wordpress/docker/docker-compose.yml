@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${WP_DB_ROOT_PASS:-imprime_root_pass}
+      MYSQL_DATABASE: ${WP_DB_NAME:-wordpress}
+      MYSQL_USER: ${WP_DB_USER:-wordpress}
+      MYSQL_PASSWORD: ${WP_DB_PASS:-imprime_wp_pass}
+    volumes:
+      - db_data:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:latest
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - "80:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-wordpress}
+      WORDPRESS_DB_USER: ${WP_DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASS:-imprime_wp_pass}
+      WORDPRESS_CONFIG_EXTRA: |
+        if (isset($$_SERVER['HTTP_X_FORWARDED_PROTO']) && strpos($$_SERVER['HTTP_X_FORWARDED_PROTO'], 'https') !== false) {
+            $$_SERVER['HTTPS'] = 'on';
+        }
+        if (isset($$_SERVER['HTTP_CLOUDFRONT_FORWARDED_PROTO']) && $$_SERVER['HTTP_CLOUDFRONT_FORWARDED_PROTO'] === 'https') {
+            $$_SERVER['HTTPS'] = 'on';
+        }
+      IMPRIME_LIBRE_API_URL: ${IMPRIME_LIBRE_API_URL:-}
+      IMPRIME_LIBRE_INTERNAL_SECRET: ${IMPRIME_LIBRE_INTERNAL_SECRET:-}
+      WP_SITE_URL: ${WP_SITE_URL:-http://localhost}
+      STATION_ID: ${STATION_ID:-estacion-01}
+    volumes:
+      - wp_data:/var/www/html
+      - ../plugin/imprime-libre:/var/www/html/wp-content/plugins/imprime-libre
+
+volumes:
+  db_data:
+  wp_data:
