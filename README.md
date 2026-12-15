@@ -1,18 +1,19 @@
 # Imprime Libre — Estación de Impresión Autónoma con CoDi (Pey) + WooCommerce + AWS CDK
 
-Proyecto participante en **Hackatón México 2026** y en el **WordPress Bounty** de Pey (`v2.1.0`).
+Proyecto participante en **Hackatón México 2026** y en el **WordPress Bounty** de Pey (`v2.1.1`).
 
 **Imprime Libre** convierte cualquier tienda **WordPress + WooCommerce** en una estación física o virtual de impresión autónoma cobrando con **CoDi** (`0%` de comisión) mediante la API de **Pey** (`api.pey.mx`).
 
-## Enlaces en Producción (Demo Pública)
+## Enlaces en Producción y Repositorio
 
 - **Kiosco Público (Estación de Impresión):** https://d1f33zt0ywr3uo.cloudfront.net/
 - **Monitor de Estación en Vivo (Cola y QR fijo):** https://d1f33zt0ywr3uo.cloudfront.net/monitor-estacion/
+- **Repositorio Oficial:** https://github.com/julio-devcoder/imprimeLibre
 - **Agente 24/7:** La estación `estacion-01` opera de forma continua en modo virtual (`● En línea`) para evaluación del jurado sin requerir hardware local encendido.
 
 ---
 
-## Funcionalidades Principales (`v2.1.0`)
+## Funcionalidades Principales (`v2.1.1`)
 
 - **Soporte Multi-formato en Cliente:** Carga de documentos **PDF**, **DOCX** (`mammoth.js`) y **TXT**, convertidos a PDF Letter en el navegador mediante `pdf-lib` antes de subirse al almacenamiento privado.
 - **Estudio de Imágenes para Kiosco:** Carga múltiple de fotografías/imágenes (`JPG`, `PNG`, `WEBP`), composición de **1, 2, 4 o 6 imágenes por hoja**, rotación de `90°`, orientación vertical/horizontal, ajuste `contain`/`cover`, accesos rápidos (`2 en 1`, `4 Fotos`) y vista previa en tiempo real **Blanco y Negro ↔ Full Color**.
@@ -27,13 +28,26 @@ Proyecto participante en **Hackatón México 2026** y en el **WordPress Bounty**
 
 ## Arquitectura (WordPress Bounty Stack)
 
-- **Infraestructura como código (`infra/`):** **AWS CDK (Python)** desplegado en `us-east-2` dentro de límites **Free Tier (`$0.00 USD`)** con EC2 `t3.micro`, CloudFront HTTPS, API Gateway HTTP v2, Lambda, DynamoDB y S3.
+```mermaid
+flowchart LR
+    U[Celular / Navegador] -->|1. Sube PDF/DOCX/Estudio| S3[(S3 Privado 24h)]
+    U -->|2. Cotiza y Paga CoDi| WP[WordPress + WooCommerce HPOS<br/>EC2 t3.micro + CloudFront HTTPS]
+    WP -->|3. POST /codi/qr o /codi/pn| APIGW[API Gateway HTTP v2<br/>+ 4 Lambdas Python]
+    APIGW -->|4. Solicita cobro| PEY[API de Pey CoDi]
+    PEY -->|5. Standard Webhooks v1| APIGW
+    APIGW <-->|Idempotencia y Cola Atómica| DDB[(Amazon DynamoDB)]
+    APIGW -->|Sync Orden Pagada| WP
+    AG[Agente Python 24/7] -->|6. Polling HTTPS + Descarga| APIGW
+    AG -->|7. Impresión Física / Virtual| PRN[Impresora / Monitor en Vivo]
+```
+
+- **Infraestructura como código (`infra/`):** **AWS CDK (Python)** desplegado en `us-east-2` dentro de límites **Free Tier** con EC2 `t3.micro`, CloudFront HTTPS, API Gateway HTTP v2, Lambda, DynamoDB y S3.
 - **APIs Serverless (`backend/lambdas/`):**
   - `payments`: URL prefirmada S3, creación de cobros CoDi **QR** y **Push**, expiración de órdenes pendientes y verificación de respaldo contra Pey.
   - `webhooks`: verificación **Standard Webhooks v1**, validación de importe/orden, idempotencia por `transactionId`, creación atómica del trabajo de impresión y sincronización de la orden WooCommerce.
   - `stations`: heartbeat de estaciones, reclamación atómica de trabajos (`GET /stations/{id}/next-job`), descarga temporal autorizada y borrado en S3 al completar.
 - **Base de datos y almacenamiento:** **Amazon DynamoDB** (`ImprimeLibreData`, single-table con TTL) y **Amazon S3** privado con bloqueo de acceso público.
-- **WordPress + WooCommerce (`wordpress/plugin/imprime-libre/`):** Plugin instalable compatible con **HPOS** que registra la pasarela `WC_Gateway_Imprime_Libre_Pey`, la REST API de cotización/órdenes y los shortcodes `[imprime_libre_station]` y `[imprime_libre_monitor]`.
+- **WordPress + WooCommerce (`wordpress/plugin/imprime-libre/`):** Plugin instalable compatible con **HPOS** que registra la pasarela reutilizable `WC_Gateway_Imprime_Libre_Pey` (funcional tanto en el kiosco como en cualquier checkout estándar de WooCommerce con QR CoDi, polling en vivo y verificación de respaldo), la REST API de cotización/órdenes y los shortcodes `[imprime_libre_station]` y `[imprime_libre_monitor]`.
 - **Agente de Impresión Python (`agent/agent.py`):** Polling HTTPS saliente (sin abrir puertos locales), soporte para impresora física (Windows/CUPS) y modo estación virtual (`systemd` 24/7 en EC2 para la demo pública).
 
 ---

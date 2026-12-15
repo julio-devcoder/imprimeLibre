@@ -199,7 +199,6 @@ class ImprimeLibreStack(Stack):
                 f"echo 'STATION_ID={os.environ.get('STATION_ID', 'estacion-01')}' >> .env",
                 "docker compose up -d",
                 "sleep 25",
-                "docker compose exec -T wordpress bash -c 'bash /var/www/html/wp-content/plugins/imprime-libre/../../.. && true' || true",
                 "docker cp /opt/imprime-libre/docker/setup-wp.sh $(docker compose ps -q wordpress):/tmp/setup-wp.sh",
                 "docker compose exec -T wordpress bash /tmp/setup-wp.sh",
             )

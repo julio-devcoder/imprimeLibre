@@ -32,6 +32,7 @@ wp plugin install woocommerce --activate --allow-root
 wp plugin activate imprime-libre --allow-root
 
 wp option update woocommerce_currency "MXN" --allow-root
+wp option update woocommerce_default_country "MX:CMX" --allow-root
 wp option update woocommerce_coming_soon "no" --allow-root
 wp option update il_aws_api_url "${IMPRIME_LIBRE_API_URL:-}" --allow-root
 wp option update il_internal_secret "${IMPRIME_LIBRE_INTERNAL_SECRET:-}" --allow-root

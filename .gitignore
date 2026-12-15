@@ -27,6 +27,7 @@ tmp/
 *.zip
 *.pdf
 *.mp4
+*.mp3
 !docs/*.pdf
 
 # OS / IDE
